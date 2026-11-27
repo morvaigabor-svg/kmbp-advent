@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KMBP – Advent 2026</title>
+<meta name="theme-color" content="#0a1736">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KMBP Advent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--night:#0a1736;--gold:#f2c14e;--gold2:#ffe19a;--cream:#fff8e8;--ink:#22284a;--muted:#6b7394;--hh:58px;--fh:66px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--night);color:var(--cream)}
+button{font:inherit;cursor:pointer}
+#shell{display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 15% 0%,#2a4a8c 0%,transparent 55%),linear-gradient(180deg,#0a1736 0%,#13285a 60%,#1d3a73 100%)}
+#shell::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.75;background-size:340px 340px;
+  background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 38% 8%,#ffe9b0 50%,transparent 52%),
+  radial-gradient(1.8px 1.8px at 63% 22%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 85% 12%,#fff 50%,transparent 52%),
+  radial-gradient(1.4px 1.4px at 22% 52%,#ffe9b0 50%,transparent 52%),radial-gradient(1.2px 1.2px at 52% 64%,#fff 50%,transparent 52%),
+  radial-gradient(1.8px 1.8px at 78% 48%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 8% 86%,#fff 50%,transparent 52%),
+  radial-gradient(1.4px 1.4px at 44% 90%,#ffe9b0 50%,transparent 52%),radial-gradient(1.2px 1.2px at 92% 78%,#fff 50%,transparent 52%)}
+#top,#foot{flex:none;position:relative;z-index:5;background:rgba(7,15,38,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#top{min-height:calc(var(--hh) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(242,193,78,.4)}
+#foot{min-height:calc(var(--fh) + env(safe-area-inset-bottom));padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(242,193,78,.4)}
+.brand{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:17px;color:var(--gold2);letter-spacing:.02em;white-space:nowrap}
+.pill{font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);white-space:nowrap}
+.logo{height:46px;min-width:46px;display:flex;align-items:center}
+.logo img{max-height:46px;max-width:120px;object-fit:contain;display:block}
+#main{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;z-index:1;scroll-behavior:smooth}
+.loading,.empty{padding:60px 24px;text-align:center;color:var(--gold2);font-family:Georgia,serif;font-size:18px}
+.banner{margin:14px auto 0;max-width:460px;padding:12px 16px;border-radius:14px;background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);text-align:center;font-size:14px;line-height:1.4}
+#pv{flex:none;z-index:4;position:relative;background:#7a2438;color:#fff;font-size:13px;padding:6px 12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#pv input{font:inherit;border-radius:6px;border:0;padding:3px 6px}
+#pv button{background:#fff;color:#7a2438;border:0;border-radius:6px;padding:4px 10px;font-weight:600}
+
+/* naptár: ajtós doboz */
+.box{max-width:460px;margin:16px auto 0;padding:10px;border-radius:10px;background:linear-gradient(145deg,#e8c47c,#b8893d 55%,#d9b369);box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.25)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:8px;background:#caa361;border-radius:4px;box-shadow:inset 0 3px 10px rgba(0,0,0,.35)}
+.tile{--lb:#f6efe0;--lf:#1f2a5a;position:relative;aspect-ratio:1;width:100%;border:0;padding:0;border-radius:3px;display:grid;place-items:center;overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.35);transition:transform .12s;color:var(--lf)}
+.tile.v0{background:#d3ab63}
+.tile.v1{--lb:#d3ab63;background:repeating-linear-gradient(45deg,#1f2a5a 0 7px,#2d3d7c 7px 9px)}
+.tile.v2{--lb:#d3ab63;--lf:#fff;background:radial-gradient(circle,#d3ab63 2px,transparent 2.6px) 0 0/13px 13px #f6efe0}
+.tile.v3{background:radial-gradient(circle,#d3ab63 1.8px,transparent 2.4px) 0 0/12px 12px #1f2a5a}
+.tile.v4{--lb:#1f2a5a;--lf:#f6efe0;background:repeating-linear-gradient(135deg,#d3ab63 0 7px,#f6efe0 7px 14px)}
+.tile.v5{background:linear-gradient(135deg,#d3ab63 25%,transparent 25%) -8px 0/16px 16px,linear-gradient(225deg,#d3ab63 25%,transparent 25%) -8px 0/16px 16px,linear-gradient(315deg,#d3ab63 25%,transparent 25%) 0 0/16px 16px,linear-gradient(45deg,#d3ab63 25%,transparent 25%) 0 0/16px 16px #1f2a5a}
+.tile.v6{--lb:#1f2a5a;--lf:#f6efe0;background:radial-gradient(circle,#1f2a5a 1.5px,transparent 2px) 0 0/10px 10px,radial-gradient(circle,#d3ab63 1.5px,transparent 2px) 5px 5px/10px 10px #f6efe0}
+.tile.v7{--lb:#1f2a5a;--lf:#ffe19a;background:linear-gradient(rgba(255,255,255,.55) 1px,transparent 1px) 0 0/11px 11px,linear-gradient(90deg,rgba(255,255,255,.55) 1px,transparent 1px) 0 0/11px 11px #d3ab63}
+.tile .tl{position:relative;z-index:1;width:64%;aspect-ratio:1;border-radius:50%;background:var(--lb);color:var(--lf);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tile .tl small{font-size:9px;letter-spacing:.05em;text-transform:uppercase;opacity:.85;margin-bottom:1px}
+.tile .tl b{font:700 21px/1 Georgia,serif}
+.tile.deco svg{width:58%;fill:var(--lb)}
+button.tile{cursor:pointer;font:inherit}
+button.tile:active{transform:scale(.94)}
+.tile.locked{cursor:default}
+.tile.locked::after{content:"";position:absolute;inset:0;background:rgba(38,48,86,.74);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1)}
+.tile.locked .tl{opacity:.7}
+.tile .lock{position:absolute;z-index:3;right:4px;bottom:4px;width:20px;height:20px;border-radius:50%;background:#2b3a60;display:grid;place-items:center}
+.tile .lock svg{width:11px;height:11px;fill:#d5dcf2}
+.tile.today{outline:3px solid #fff;outline-offset:-3px;z-index:2;animation:glow 2s infinite}
+.tile .tag{position:absolute;z-index:3;top:3px;left:50%;transform:translateX(-50%);background:#c8323c;color:#fff;font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;letter-spacing:.08em}
+.tile.shake{animation:shake .4s}
+@keyframes glow{0%,100%{box-shadow:0 0 6px 1px rgba(255,235,160,.7)}50%{box-shadow:0 0 18px 5px rgba(255,235,160,1)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.beth{width:min(92%,380px);margin:18px auto 24px}
+
+/* napi oldal */
+.daypage{max-width:560px;margin:0 auto;padding:16px 16px 28px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.btn-link{background:none;border:0;color:var(--gold2);padding:8px 4px;font-size:15px}
+.daypage h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px;color:var(--gold2)}
+.daypage .sub{text-align:center;color:#b9c4e8;font-size:14px;margin-bottom:18px}
+.people{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px;margin-bottom:20px}
+.person{width:calc(33.33% - 10px);min-width:98px;max-width:150px;text-align:center}
+.person .ph{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid var(--gold);object-fit:cover;background:#26396b;box-shadow:0 0 18px rgba(242,193,78,.35);display:block;margin:0 auto}
+.person .ph.none{display:grid;place-items:center;font:700 28px Georgia,serif;color:var(--gold2)}
+.person b{display:block;margin-top:8px;font-size:15px;line-height:1.25}
+.person i{display:block;font-size:13px;color:#b9c4e8;margin-top:2px}
+.paper{background:var(--cream);color:var(--ink);border-radius:18px;padding:18px 18px 20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.paper h2{margin:0 0 8px;font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#b4802a}
+.paper p{margin:0;font-family:Georgia,serif;font-size:17px;line-height:1.55;white-space:pre-line}
+.quote{text-align:center;padding:6px 10px}
+.quote blockquote{margin:0;font:italic 19px/1.5 Georgia,serif;color:var(--gold2);white-space:pre-line}
+.quote blockquote::before{content:"„";}
+.quote blockquote::after{content:"”";}
+.quote cite{display:block;margin-top:10px;font-size:14px;color:#b9c4e8;font-style:normal}
+.pager{display:flex;justify-content:space-between;margin-top:22px}
+.pager button{background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);border-radius:999px;padding:9px 16px;font-size:14px}
+.pager button[disabled]{opacity:.3;cursor:default}
+
+/* szerkesztő */
+.ed{max-width:920px;margin:0 auto;padding:14px 14px 40px}
+.login{max-width:340px;margin:50px auto;text-align:center}
+.login input{width:100%;padding:12px;border-radius:10px;border:0;font-size:18px;text-align:center;margin:12px 0}
+.btn{background:var(--gold);color:#3a2a08;border:0;border-radius:10px;padding:10px 16px;font-weight:700}
+.btn.sec{background:rgba(255,255,255,.12);color:var(--cream);font-weight:500;border:1px solid rgba(255,255,255,.25)}
+.btn.danger{background:#c8323c;color:#fff}
+.btn[disabled]{opacity:.5}
+.err{color:#ff9aa2;min-height:20px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.tabs button.tab{background:rgba(255,255,255,.08);color:var(--cream);border:1px solid rgba(255,255,255,.2);padding:9px 14px;border-radius:999px}
+.tabs button.tab.on{background:var(--gold);color:#3a2a08;border-color:var(--gold);font-weight:700}
+.tabs .sp{flex:1}
+.card{background:var(--cream);color:var(--ink);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-family:Georgia,serif}
+.card .hint{color:var(--muted);font-size:13px;margin:4px 0 10px;line-height:1.4}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mcard{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:8px;border:1px solid #e7dfc9;position:relative}
+.mcard img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold)}
+.mcard .mf{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.mcard input,.card textarea,.card input.t{width:100%;padding:7px 9px;border:1px solid #d6cdb3;border-radius:8px;font:inherit;font-size:14px;color:var(--ink);background:#fffdf6}
+.mcard .x{position:absolute;top:2px;right:4px;border:0;background:none;font-size:20px;color:#a44;line-height:1}
+.mcard .new{position:absolute;bottom:4px;right:8px;font-size:11px;color:#b4802a;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#efe6cc;border-radius:999px;padding:3px 10px;font-size:12px}
+.dayrow{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px;padding:10px 0;border-top:1px solid #e7dfc9}
+.dayrow:first-of-type{border-top:0}
+.dayrow .dd{font-weight:700;font-size:14px}
+.dayrow .dd small{display:block;font-weight:400;color:var(--muted)}
+.dayrow label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.card textarea{min-height:92px;resize:vertical}
+.stat{font-size:14px;line-height:1.7}
+.stat .bad{color:#b0303a;font-weight:700}.stat .ok{color:#2c7a4b;font-weight:700}
+.logorow{display:flex;gap:16px;flex-wrap:wrap}
+.logobox{flex:1;min-width:200px}
+.logobox .prev{height:70px;border:1px dashed #b9ad8a;border-radius:10px;display:grid;place-items:center;margin:6px 0;background:#2a3b6b}
+.logobox .prev img{max-height:60px;max-width:90%}
+.chipstat{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--cream);white-space:nowrap}
+.chipstat.err2{background:#7a2438}.chipstat.okk{background:#245a3b}
+details.beo summary{cursor:pointer;font-weight:700}
+.beo ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#fff8e8;color:#22284a;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:88%;text-align:center;font-size:14px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:640px){.dayrow{grid-template-columns:1fr}.brand{font-size:15px}.pill{font-size:12px;padding:5px 10px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header id="top"><div class="brand" id="brand"></div><div id="hright"></div></header>
+  <main id="main"></main>
+  <footer id="foot"><div class="logo" id="logoL"></div><div class="logo" id="logoR"></div></footer>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= BEÁLLÍTÁSOK ================= */
+const CONFIG = {
+  API_URL: '',               // <- ide jön a Google Apps Script webalkalmazás URL-je (lásd TELEPITES.md). Üresen: helyi teszt mód.
+  LOCAL_PASSWORD: '1557',    // csak helyi teszt módban érvényes; élesben a Code.gs-ben lévő PASSWORD számít
+  TITLE: 'KMBP – Advent 2026',
+  START: '2026-11-29',       // első ablak
+  END: '2026-12-24',         // utolsó ablak
+  CHRISTMAS: '2026-12-24',   // visszaszámláló célja (szenteste)
+  TZ: 'Europe/Budapest',
+  DEFAULT_SOURCE: 'Kalazanci Szent József',
+  SCRAMBLE: true             // true: az ablakok kevert sorrendben vannak (mint a papír naptárakon); false: dátum szerinti sorrend
+};
+const API = CONFIG.API_URL.trim();
+
+/* ================= SEGÉDEK ================= */
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+const MON_SHORT = ['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'];
+const WEEKDAYS = ['vasárnap','hétfő','kedd','szerda','csütörtök','péntek','szombat'];
+const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ls = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800); }
+
+function budapestToday(){ return new Intl.DateTimeFormat('en-CA', {timeZone: CONFIG.TZ}).format(new Date()); }
+function dayList(){
+  const out = []; let d = new Date(CONFIG.START + 'T12:00:00Z'); const end = new Date(CONFIG.END + 'T12:00:00Z');
+  while (d <= end) { out.push(d.toISOString().slice(0,10)); d = new Date(d.getTime() + 864e5); }
+  return out;
+}
+const daysBetween = (a,b) => Math.round((new Date(b+'T12:00:00Z') - new Date(a+'T12:00:00Z')) / 864e5);
+const parts = iso => iso.split('-').map(Number);
+const fmtLong = iso => { const [,m,d] = parts(iso); return `${MONTHS[m-1]} ${d}.`; };
+const weekday = iso => WEEKDAYS[new Date(iso+'T12:00:00Z').getUTCDay()];
+const adventWeek = iso => Math.floor(daysBetween(CONFIG.START, iso) / 7) + 1;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const SFX = {1:'jén',2:'án',3:'án',4:'én',5:'én',6:'án',7:'én',8:'án',9:'én',10:'én',11:'én',12:'én',13:'án',14:'én',15:'én',16:'án',17:'én',18:'án',19:'én',20:'án',21:'én',22:'én',23:'án',24:'én',25:'én',26:'án',27:'én',28:'án',29:'én',30:'án',31:'én'};
+const fmtOn = iso => { const [,m,d] = parts(iso); return `${MONTHS[m-1]} ${d}-${SFX[d]}`; };
+
+/* ================= SORSOLÁS ================= */
+// Egyenletes létszám a napokon, és helyi kereséssel minimalizálja az azonos csoportból egy napra kerülők számát.
+function drawAssignment(members, dates){
+  const D = dates.length, N = members.length;
+  const sizes = Array(D).fill(Math.floor(N / D)), extra = N % D;
+  for (let k = 0; k < extra; k++) sizes[Math.floor((k + 0.5) * D / extra)]++;
+  const slots = []; sizes.forEach((s,i) => { for (let j = 0; j < s; j++) slots.push(i); });
+  const gmap = new Map();
+  const g = members.map((m,i) => { const key = (m.group || '').trim().toLowerCase() || ('#' + i); if (!gmap.has(key)) gmap.set(key, gmap.size); return gmap.get(key); });
+  const G = gmap.size;
+  const rnd = n => Math.floor(Math.random() * n);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let best = null, bestCost = Infinity;
+  for (let r = 0; r < 8 && bestCost > 0; r++) {
+    const order = shuffle([...Array(N).keys()]);
+    const dayOf = Array(N); order.forEach((m, s) => dayOf[m] = slots[s]);
+    const cnt = Array.from({length: D}, () => new Int16Array(G));
+    for (let m = 0; m < N; m++) cnt[dayOf[m]][g[m]]++;
+    let cur = 0; for (let d = 0; d < D; d++) for (let k = 0; k < G; k++) cur += cnt[d][k] * (cnt[d][k] - 1) / 2;
+    for (let it = 0; it < 40000 && cur > 0; it++) {
+      const a = rnd(N), b = rnd(N), i = dayOf[a], j = dayOf[b], ga = g[a], gb = g[b];
+      if (i === j || ga === gb) continue;
+      let delta = -(cnt[i][ga] - 1); cnt[i][ga]--; delta += cnt[i][gb]; cnt[i][gb]++;
+      delta += -(cnt[j][gb] - 1); cnt[j][gb]--; delta += cnt[j][ga]; cnt[j][ga]++;
+      if (delta <= 0) { dayOf[a] = j; dayOf[b] = i; cur += delta; }
+      else { cnt[i][gb]--; cnt[i][ga]++; cnt[j][ga]--; cnt[j][gb]++; }
+    }
+    if (cur < bestCost) { bestCost = cur; best = dayOf.slice(); }
+  }
+  const out = {}; dates.forEach(d => out[d] = []);
+  shuffle([...Array(N).keys()]).forEach(m => out[dates[best[m]]].push(members[m].id));
+  return out;
+}
+function assignmentStats(assignment, membersById){
+  let pairs = 0, min = Infinity, max = 0;
+  for (const d in assignment) {
+    const c = {}; assignment[d].forEach(id => { const m = membersById[id]; const k = ((m && m.group) || '').trim().toLowerCase() || ('#' + id); c[k] = (c[k] || 0) + 1; });
+    Object.values(c).forEach(v => pairs += v * (v - 1) / 2);
+    min = Math.min(min, assignment[d].length); max = Math.max(max, assignment[d].length);
+  }
+  return {pairs, min: isFinite(min) ? min : 0, max};
+}
+
+/* ================= KÉPEK ================= */
+function loadImg(file){ return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { res({img, url}); }; img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Nem olvasható kép: ' + file.name)); }; img.src = url; }); }
+async function fileToSquare(file, size = 320, q = 0.82){
+  const {img, url} = await loadImg(file);
+  const s = Math.min(img.width, img.height), sx = (img.width - s) / 2, sy = (img.height - s) * 0.2; // kicsit felfelé tolva (arcok)
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size); x.drawImage(img, sx, sy, s, s, 0, 0, size, size);
+  URL.revokeObjectURL(url); return c.toDataURL('image/jpeg', q);
+}
+async function fileToLogo(file, maxH = 120){
+  const {img, url} = await loadImg(file);
+  const k = Math.min(1, maxH / img.height), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/png');
+}
+const nameFromFile = n => n.replace(/\.[^.]+$/, '').replace(/[_\-.]+/g, ' ').trim().replace(/\b\p{L}/gu, c => c.toUpperCase());
+
+/* ================= TÁROLÁS (Google Drive / helyi teszt) ================= */
+const emptyDraft = () => ({members: [], days: {}, logos: {left: null, right: null}, quoteSource: CONFIG.DEFAULT_SOURCE});
+function makePub(draft, assignment, publishedAt){
+  const members = {}; draft.members.forEach(m => members[m.id] = {name: m.name, group: m.group, photo: m.photo});
+  return {published: true, publishedAt: publishedAt || new Date().toISOString(), logos: draft.logos, quoteSource: draft.quoteSource, days: draft.days, members, assignment};
+}
+function mergeContent(pub, draft){
+  const out = {...pub, logos: draft.logos, quoteSource: draft.quoteSource, days: draft.days, members: {...pub.members}};
+  draft.members.forEach(m => { if (out.members[m.id]) out.members[m.id] = {name: m.name, group: m.group, photo: m.photo}; });
+  return out;
+}
+async function apiGet(p){ const r = await fetch(API + '?' + new URLSearchParams(p)); return r.json(); }
+async function apiPost(b){ const r = await fetch(API, {method: 'POST', body: JSON.stringify(b)}); return r.json(); }
+const store = {
+  async loadPublic(){
+    if (API) return apiGet({action: 'public'});
+    const p = ls.get('adv_pub'), d = ls.get('adv_draft') || {};
+    return p ? {ok: true, serverToday: null, ...p} : {ok: true, published: false, logos: d.logos || {}};
+  },
+  async loadDraft(pw){
+    if (API) return apiPost({action: 'loadDraft', pw});
+    if (pw !== CONFIG.LOCAL_PASSWORD) return {ok: false, error: 'Hibás jelszó'};
+    return {ok: true, draft: ls.get('adv_draft') || emptyDraft(), published: ls.get('adv_pub')};
+  },
+  async saveDraft(pw, draft){
+    if (API) return apiPost({action: 'saveDraft', pw, draft});
+    return ls.set('adv_draft', draft) ? {ok: true} : {ok: false, error: 'A böngésző tárhelye megtelt'};
+  },
+  async publish(pw, draft, assignment, force){
+    if (API) return apiPost({action: 'publish', pw, draft, assignment, force});
+    if (ls.get('adv_pub') && !force) return {ok: false, error: 'Már publikálva van.'};
+    const p = makePub(draft, assignment);
+    if (!ls.set('adv_draft', draft) || !ls.set('adv_pub', p)) return {ok: false, error: 'A böngésző tárhelye megtelt'};
+    return {ok: true, publishedAt: p.publishedAt};
+  },
+  async update(pw, draft){
+    if (API) return apiPost({action: 'update', pw, draft});
+    const p = ls.get('adv_pub'); if (!p) return {ok: false, error: 'Még nincs publikálva.'};
+    ls.set('adv_draft', draft); ls.set('adv_pub', mergeContent(p, draft)); return {ok: true};
+  }
+};
+
+/* ================= ÁLLAPOT ================= */
+let pub = null, pubAt = 0, offline = false;       // nyilvános adat
+let draft = null, editorPub = null, pw = sessionStorage.getItem('advPw') || null; // szerkesztői adat
+let tempAssign = null, tab = 'members', dirty = false, saveTimer = null;
+
+function previewDate(){ return sessionStorage.getItem('advPreview'); }
+function today(){ return previewDate() || (offline ? budapestToday() : (pub && pub.serverToday)) || budapestToday(); }
+
+function previewPub(){
+  const byId = {}; draft.members.forEach(m => byId[m.id] = m);
+  let assignment = editorPub ? editorPub.assignment : null;
+  if (!assignment) { if (!tempAssign) tempAssign = drawAssignment(draft.members, dayList()); assignment = tempAssign; }
+  return {ok: true, published: true, preview: true, serverToday: previewDate(), logos: draft.logos, quoteSource: draft.quoteSource, days: draft.days, members: byId, assignment};
+}
+async function ensurePub(force){
+  if (previewDate()) { if (draft) { pub = previewPub(); return; } sessionStorage.removeItem('advPreview'); }
+  if (pub && !pub.preview && !force && Date.now() - pubAt < 60000) return;
+  try { pub = await store.loadPublic(); pubAt = Date.now(); offline = false; if (API) ls.set('adv_cache', pub); }
+  catch(e) { pub = ls.get('adv_cache'); offline = true; if (!pub) pub = {ok: true, published: false}; }
+}
+
+/* ================= KERET ================= */
+function countdownText(){
+  const n = daysBetween(today(), CONFIG.CHRISTMAS);
+  return n > 0 ? `${n} nap karácsonyig` : n === 0 ? 'Ma szenteste! 🎄' : 'Boldog karácsonyt! 🎄';
+}
+function setLogos(logos){
+  const L = (logos || {}).left, R = (logos || {}).right;
+  $('#logoL').innerHTML = L ? `<img alt="" src="${L}">` : '';
+  $('#logoR').innerHTML = R ? `<img alt="" src="${R}">` : '';
+}
+function setHeader(mode){
+  $('#brand').textContent = mode === 'editor' ? 'Szerkesztő · KMBP Advent' : CONFIG.TITLE;
+  $('#hright').innerHTML = mode === 'editor' ? '<span class="chipstat" id="status">…</span>' : `<span class="pill" id="count">${esc(countdownText())}</span>`;
+  const old = $('#pv'); if (old) old.remove();
+  if (mode === 'public' && previewDate()) {
+    const bar = document.createElement('div'); bar.id = 'pv';
+    const dates = dayList();
+    bar.innerHTML = `ELŐNÉZET – szimulált dátum: <input type="date" id="pvd" value="${esc(previewDate())}"> <button id="pvx">Vissza a szerkesztőbe</button>`;
+    $('#top').after(bar);
+    $('#pvd').onchange = e => { if (e.target.value) { sessionStorage.setItem('advPreview', e.target.value); route(); } };
+    $('#pvx').onclick = () => { sessionStorage.removeItem('advPreview'); location.hash = '#/editor'; };
+  }
+}
+
+/* ================= NAPTÁR ================= */
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 8V6a3 3 0 1 1 6 0v3H9z"/></svg>';
+const BETHLEHEM_SVG = `<svg viewBox="0 0 380 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Betlehem">
+<defs><radialGradient id="glow" cx="50%" cy="60%" r="50%"><stop offset="0" stop-color="#ffd877" stop-opacity=".95"/><stop offset="1" stop-color="#ffd877" stop-opacity="0"/></radialGradient>
+<radialGradient id="sg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd877" stop-opacity="0"/></radialGradient></defs>
+<circle cx="190" cy="40" r="46" fill="url(#sg)"/>
+<path d="M190 8l5 24 24 4-24 5-5 24-5-24-24-5 24-4z" fill="#fff3b8"/>
+<path d="M190 40 L150 230 L230 230 Z" fill="#ffe28a" opacity=".12"/>
+<ellipse cx="190" cy="170" rx="110" ry="80" fill="url(#glow)"/>
+<path d="M0 215 Q70 160 140 190 T270 185 T380 200 V230 H0Z" fill="#14264f"/>
+<path d="M0 225 Q90 190 180 212 T380 214 V230 H0Z" fill="#0c1a3b"/>
+<g><path d="M120 186 L190 128 L260 186 Z" fill="#8a5a2b"/><path d="M130 186 L190 136 L250 186 Z" fill="#b57d3d"/>
+<rect x="138" y="184" width="104" height="30" fill="#5d3b1a"/><rect x="150" y="186" width="80" height="28" fill="#ffd877"/>
+<rect x="132" y="184" width="8" height="32" fill="#6e4520"/><rect x="240" y="184" width="8" height="32" fill="#6e4520"/>
+<ellipse cx="190" cy="206" rx="22" ry="7" fill="#fff3b8" opacity=".9"/><path d="M172 206 q18 -16 36 0z" fill="#f2c14e"/></g>
+<g fill="#0c1a3b"><path d="M40 214 v-40 M40 190 q-14 -4 -22 -16 M40 184 q14 -4 22 -16 M40 198 q-12 0 -20 -8 M40 196 q12 0 20 -8" stroke="#0c1a3b" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+<g fill="#fff"><ellipse cx="300" cy="208" rx="13" ry="8"/><circle cx="312" cy="203" r="5"/><rect x="292" y="212" width="3" height="8"/><rect x="304" y="212" width="3" height="8"/></g>
+</svg>`;
+
+function seededRand(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const DECO = [
+  '<svg viewBox="0 0 24 24"><path d="M12 2l5 7h-3l4 6h-4l3 5H7l3-5H6l4-6H7z"/><rect x="11" y="20" width="2" height="3"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg>',
+  '<svg viewBox="0 0 24 24"><rect x="10" y="2" width="4" height="4" rx="1"/><circle cx="12" cy="14" r="8"/></svg>'
+];
+async function showCalendar(){
+  setHeader('public'); main.innerHTML = '<div class="loading">Betöltés…</div>';
+  await ensurePub(); setLogos(pub.logos); $('#count').textContent = countdownText();
+  const dates = dayList(), t = today(), cols = 4;
+  let cells = dates.map(d => ({d}));
+  for (let k = 0, fill = (cols - cells.length % cols) % cols; k < fill; k++) cells.push({deco: DECO[k % DECO.length]});
+  if (CONFIG.SCRAMBLE) { const r = seededRand(2026); for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; } }
+  const tiles = cells.map((c, i) => {
+    const v = 'v' + ((i * 3 + (i >> 2)) % 8);
+    if (c.deco) return `<div class="tile deco ${v}" aria-hidden="true">${c.deco}</div>`;
+    const st = !pub.published || c.d > t ? 'locked' : c.d === t ? 'today' : 'open';
+    const [,m,dd] = parts(c.d);
+    return `<button class="tile ${v} ${st}" data-d="${c.d}" aria-label="${esc(fmtLong(c.d))}${st === 'locked' ? ' – zárva' : ''}">
+      ${st === 'today' ? '<span class="tag">MA</span>' : ''}<span class="tl"><small>${MON_SHORT[m-1]}</small><b>${dd}</b></span>
+      ${st === 'locked' ? `<span class="lock">${LOCK_SVG}</span>` : ''}</button>`;
+  }).join('');
+  const msg = !pub.published ? '<div class="banner">🕯 Az adventi naptár hamarosan elindul. Nézz vissza vasárnap!</div>'
+            : offline ? '<div class="banner">Nincs internetkapcsolat – a legutóbb betöltött állapotot látod.</div>' : '';
+  main.innerHTML = `${msg}<div class="box"><div class="grid">${tiles}</div></div><div class="beth">${BETHLEHEM_SVG}</div>`;
+  main.querySelectorAll('button.tile').forEach(b => b.onclick = () => {
+    if (b.classList.contains('locked')) {
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      toast(pub.published ? `Ez az ablak ${fmtOn(b.dataset.d)} nyílik ki.` : 'Az adventi naptár még nem indult el.'); return;
+    }
+    location.hash = '#/day/' + b.dataset.d;
+  });
+  main.scrollTop = 0;
+  const cur = main.querySelector('.tile.today');
+  if (cur) { main.style.scrollBehavior = 'auto'; cur.scrollIntoView({block: 'center'}); main.style.scrollBehavior = ''; }
+}
+
+/* ================= NAPI OLDAL ================= */
+async function showDay(date){
+  setHeader('public'); await ensurePub(); setLogos(pub.logos); $('#count').textContent = countdownText();
+  const dates = dayList(), t = today();
+  if (!dates.includes(date) || date > t || !pub.published) { location.replace('#/'); return; }
+  const ids = (pub.assignment || {})[date] || [];
+  const people = ids.map(id => pub.members[id]).filter(Boolean);
+  const content = (pub.days || {})[date] || {};
+  const i = dates.indexOf(date), prev = dates[i - 1], next = dates[i + 1] && dates[i + 1] <= t ? dates[i + 1] : null;
+  const card = m => `<div class="person">${m.photo ? `<img class="ph" alt="${esc(m.name)}" src="${m.photo}">` : `<div class="ph none">${esc((m.name || '?').charAt(0))}</div>`}
+    <b>${esc(m.name)}</b>${m.group ? `<i>${esc(m.group)}</i>` : ''}</div>`;
+  main.innerHTML = `<div class="daypage">
+    <div class="nav"><button class="btn-link" id="back">‹ Naptár</button><span style="color:#b9c4e8;font-size:13px">Advent ${adventWeek(date)}. hete</span></div>
+    <h1>${esc(cap(fmtLong(date)))}</h1><div class="sub">${esc(weekday(date))} · Ma értük imádkozunk</div>
+    <div class="people">${people.length ? people.map(card).join('') : '<div style="color:#b9c4e8">Ma nincs kijelölt személy.</div>'}</div>
+    ${content.prayer ? `<section class="paper"><h2>Napi ima</h2><p>${esc(content.prayer)}</p></section>` : ''}
+    ${content.quote ? `<section class="quote"><blockquote>${esc(content.quote)}</blockquote><cite>– ${esc(pub.quoteSource || CONFIG.DEFAULT_SOURCE)}</cite></section>` : ''}
+    <div class="pager"><button id="pv_prev" ${prev ? '' : 'disabled'}>‹ Előző nap</button><button id="pv_next" ${next ? '' : 'disabled'}>Következő nap ›</button></div></div>`;
+  $('#back').onclick = () => { location.hash = '#/'; };
+  if (prev) $('#pv_prev').onclick = () => { location.hash = '#/day/' + prev; };
+  if (next) $('#pv_next').onclick = () => { location.hash = '#/day/' + next; };
+  main.scrollTop = 0;
+}
+
+/* ================= SZERKESZTŐ ================= */
+function setStatus(kind, msg){
+  const el = $('#status'); if (!el) return;
+  const map = {saved: ['✓ Mentve', 'okk'], saving: ['Mentés…', ''], dirty: ['● Nincs mentve', ''], error: ['⚠ ' + (msg || 'Hiba'), 'err2']};
+  el.textContent = map[kind][0]; el.className = 'chipstat ' + map[kind][1];
+}
+function touch(){ dirty = true; setStatus('dirty'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 2000); }
+async function saveNow(){
+  clearTimeout(saveTimer); setStatus('saving');
+  try { const r = await store.saveDraft(pw, draft); if (!r.ok) throw new Error(r.error || 'Mentési hiba'); dirty = false; setStatus('saved'); return true; }
+  catch(e) { setStatus('error', e.message); return false; }
+}
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+async function showEditor(){
+  setHeader('editor'); setLogos(draft ? draft.logos : null);
+  if (!draft) {
+    if (pw) { const ok = await tryLogin(pw, true); if (ok) return renderEditor(); }
+    return renderLogin();
+  }
+  renderEditor();
+}
+function renderLogin(msg){
+  main.innerHTML = `<div class="login"><div style="font:700 22px Georgia,serif;color:var(--gold2)">Szerkesztői belépés</div>
+    <input id="pwin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Jelszó" autofocus>
+    <div class="err" id="lerr">${esc(msg || '')}</div><button class="btn" id="lgo">Belépés</button>
+    <div style="margin-top:18px"><button class="btn-link" id="lback">‹ Vissza a naptárhoz</button></div></div>`;
+  const go = async () => { const p = $('#pwin').value; $('#lgo').disabled = true; const ok = await tryLogin(p); if (ok) renderEditor(); else $('#lgo').disabled = false; };
+  $('#lgo').onclick = go; $('#pwin').onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('#lback').onclick = () => { location.hash = '#/'; };
+}
+async function tryLogin(p, silent){
+  try {
+    const r = await store.loadDraft(p);
+    if (!r.ok) { if (!silent && $('#lerr')) $('#lerr').textContent = r.error || 'Hiba'; sessionStorage.removeItem('advPw'); pw = null; return false; }
+    pw = p; sessionStorage.setItem('advPw', p);
+    draft = Object.assign(emptyDraft(), r.draft); editorPub = r.published || null; tempAssign = null; dirty = false;
+    return true;
+  } catch(e) { if (!silent && $('#lerr')) $('#lerr').textContent = 'Nem érhető el a szerver: ' + e.message; return false; }
+}
+function groupSet(){ return [...new Set(draft.members.map(m => (m.group || '').trim()).filter(Boolean))].sort(); }
+
+function renderEditor(){
+  setHeader('editor'); setLogos(draft.logos); setStatus(dirty ? 'dirty' : 'saved');
+  const tabs = [['members', 'Tagok'], ['days', 'Napi tartalom'], ['publish', 'Beállítás és publikálás']];
+  main.innerHTML = `<div class="ed"><div class="tabs">${tabs.map(([k,l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}
+    <span class="sp"></span><button class="btn sec" id="ebtn">👁 Előnézet</button><button class="btn sec" id="ehome">Naptár</button></div>
+    <div id="tabbody"></div></div>`;
+  main.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; renderEditor(); });
+  $('#ebtn').onclick = () => {
+    const dates = dayList(), t = budapestToday(); tempAssign = null;
+    sessionStorage.setItem('advPreview', t >= dates[0] && t <= dates[dates.length-1] ? t : dates[0]); location.hash = '#/';
+  };
+  $('#ehome').onclick = () => { location.hash = '#/'; };
+  ({members: tabMembers, days: tabDays, publish: tabPublish})[tab]($('#tabbody'));
+}
+
+function tabMembers(root){
+  const groups = groupSet(), n = draft.members.length, dates = dayList();
+  const counts = {}; draft.members.forEach(m => { const g = (m.group || '').trim() || '(nincs)'; counts[g] = (counts[g] || 0) + 1; });
+  const inPub = id => !editorPub || !!editorPub.members[id];
+  root.innerHTML = `<div class="card"><h3>Album – ${n} tag</h3>
+    <div class="hint">Tölts fel több képet egyszerre. A kép a fájlnévből adja az első névjavaslatot (pl. <i>kovacs_anna.jpg</i> → Kovacs Anna) – ezt írd át, és add meg a csoportkódot. A kép automatikusan négyzetre vágódik és kicsinyítődik.</div>
+    <input type="file" id="files" accept="image/*" multiple style="display:none">
+    <button class="btn" id="addbtn">＋ Képek feltöltése</button> <span id="prog" style="font-size:13px;color:var(--muted)"></span>
+    <div class="chips">${Object.entries(counts).sort().map(([g,c]) => `<span class="chip">${esc(g)}: ${c}</span>`).join('')}</div>
+    <div class="hint" style="margin-top:8px">${n ? `Átlag ${(n / dates.length).toFixed(1).replace('.', ',')} fő / nap (${dates.length} napra osztva).` : ''}</div></div>
+    <datalist id="groups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+    <div class="mgrid" id="mgrid">${draft.members.map(m => `<div class="mcard" data-id="${m.id}"><img alt="" src="${m.photo}">
+      <div class="mf"><input class="in-name" value="${esc(m.name)}" placeholder="Név"><input class="in-group" list="groups" value="${esc(m.group)}" placeholder="Csoportkód"></div>
+      <button class="x" title="Törlés" data-del>×</button>${inPub(m.id) ? '' : '<span class="new">új</span>'}</div>`).join('')}</div>`;
+  $('#addbtn').onclick = () => $('#files').click();
+  $('#files').onchange = async e => {
+    const files = [...e.target.files]; let k = 0;
+    for (const f of files) {
+      $('#prog').textContent = `Feldolgozás: ${++k}/${files.length}`;
+      try { draft.members.push({id: uid(), name: nameFromFile(f.name), group: '', photo: await fileToSquare(f)}); } catch(err) { toast(err.message); }
+    }
+    touch(); renderEditor();
+  };
+  const grid = $('#mgrid');
+  grid.oninput = e => {
+    const c = e.target.closest('.mcard'); if (!c) return; const m = draft.members.find(x => x.id === c.dataset.id);
+    if (e.target.classList.contains('in-name')) m.name = e.target.value; else if (e.target.classList.contains('in-group')) m.group = e.target.value; touch();
+  };
+  grid.onchange = e => { // nem rajzoljuk újra az oldalt (elnyelné a következő kattintást), csak a csoportlistát frissítjük
+    if (!e.target.classList.contains('in-group')) return;
+    $('#groups').innerHTML = groupSet().map(g => `<option value="${esc(g)}">`).join('');
+    const cnt = {}; draft.members.forEach(m => { const g = (m.group || '').trim() || '(nincs)'; cnt[g] = (cnt[g] || 0) + 1; });
+    root.querySelector('.chips').innerHTML = Object.entries(cnt).sort().map(([g,c]) => `<span class="chip">${esc(g)}: ${c}</span>`).join('');
+  };
+  grid.onclick = e => {
+    if (!e.target.matches('[data-del]')) return; const c = e.target.closest('.mcard'); const m = draft.members.find(x => x.id === c.dataset.id);
+    if (confirm(`Törlöd: ${m.name || 'névtelen'}?`)) { draft.members = draft.members.filter(x => x.id !== m.id); touch(); renderEditor(); }
+  };
+}
+
+function tabDays(root){
+  const dates = dayList();
+  root.innerHTML = `<div class="card"><h3>Napi ima és idézet</h3><div class="hint">Minden naphoz külön ima és Kalazancius-idézet adható meg. Az üres mezők nem jelennek meg a naptárban.</div>
+    <button class="btn sec" id="cp" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Az első nap imáját másold az összes üres napra</button></div>
+    <div class="card">${dates.map(dt => { const c = draft.days[dt] || {}; return `<div class="dayrow"><div class="dd">${esc(cap(fmtLong(dt)))}<small>${esc(weekday(dt))} · ${adventWeek(dt)}. hét</small></div>
+      <div><label>Napi ima</label><textarea data-d="${dt}" data-f="prayer">${esc(c.prayer || '')}</textarea></div>
+      <div><label>Kalazancius-idézet</label><textarea data-d="${dt}" data-f="quote">${esc(c.quote || '')}</textarea></div></div>`; }).join('')}</div>`;
+  root.oninput = e => { const t = e.target; if (!t.dataset.d) return; (draft.days[t.dataset.d] = draft.days[t.dataset.d] || {})[t.dataset.f] = t.value; touch(); };
+  $('#cp').onclick = () => {
+    const src = (draft.days[dates[0]] || {}).prayer; if (!src) return toast('Előbb írd meg az első nap imáját.');
+    dates.slice(1).forEach(dt => { const c = draft.days[dt] = draft.days[dt] || {}; if (!c.prayer) c.prayer = src; });
+    touch(); renderEditor();
+  };
+}
+
+function tabPublish(root){
+  const dates = dayList(), byId = {}; draft.members.forEach(m => byId[m.id] = m);
+  const noPrayer = dates.filter(d => !((draft.days[d] || {}).prayer || '').trim()).length;
+  const noQuote = dates.filter(d => !((draft.days[d] || {}).quote || '').trim()).length;
+  const noGroup = draft.members.filter(m => !(m.group || '').trim()).length, noName = draft.members.filter(m => !(m.name || '').trim()).length;
+  const published = !!editorPub;
+  let added = 0, removed = 0;
+  if (published) { const cur = new Set(draft.members.map(m => m.id)); added = draft.members.filter(m => !editorPub.members[m.id]).length; removed = Object.keys(editorPub.members).filter(id => !cur.has(id)).length; }
+  const st = published ? assignmentStats(editorPub.assignment, {...editorPub.members, ...byId}) : null;
+  const logoBox = (side, label) => `<div class="logobox"><b>${label}</b><div class="prev">${draft.logos[side] ? `<img alt="" src="${draft.logos[side]}">` : '<span style="color:#9fb0dd;font-size:13px">nincs logó</span>'}</div>
+    <input type="file" accept="image/*" data-logo="${side}" style="display:none"><button class="btn sec" data-pick="${side}" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Kép választása</button>
+    ${draft.logos[side] ? `<button class="btn-link" data-rm="${side}" style="color:#a44">eltávolít</button>` : ''}</div>`;
+  root.innerHTML = `<div class="card"><h3>Láblécben lévő logók</h3><div class="logorow">${logoBox('left', 'Bal oldali logó')}${logoBox('right', 'Jobb oldali logó')}</div></div>
+    <div class="card"><h3>Idézet forrása</h3><div class="hint">Ez jelenik meg minden idézet alatt.</div><input class="t" id="qsrc" value="${esc(draft.quoteSource)}"></div>
+    <div class="card"><h3>Publikálás</h3><div class="stat">
+      Tagok: <b>${draft.members.length}</b> · csoportok: <b>${groupSet().length}</b> · napok: <b>${dates.length}</b><br>
+      ${noName ? `<span class="bad">${noName} tagnak nincs neve.</span><br>` : ''}${noGroup ? `<span class="bad">${noGroup} tagnak nincs csoportkódja.</span><br>` : ''}
+      Imája hiányzik: <b>${noPrayer}</b> napnak · idézete hiányzik: <b>${noQuote}</b> napnak<br>
+      Üzemmód: <b>${API ? 'Google Drive' : 'helyi teszt (csak ebben a böngészőben)'}</b>
+      ${published ? `<br>Publikálva: <b>${new Date(editorPub.publishedAt).toLocaleString('hu-HU')}</b> · azonos csoportú pár egy napon belül: <b class="${st.pairs ? 'bad' : 'ok'}">${st.pairs}</b> · létszám/nap: ${st.min}–${st.max}` : ''}
+      ${published && (added || removed) ? `<br><span class="bad">A tagok listája eltér a publikálttól (+${added} új, −${removed} törölt). Az új/törölt tagok csak újrasorsolással érvényesülnek.</span>` : ''}</div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+      ${published ? `<button class="btn" id="upd">Tartalom frissítése (a sorsolás marad)</button><button class="btn danger" id="redo">Újrasorsolás…</button>`
+                  : `<button class="btn" id="pubbtn" ${draft.members.length ? '' : 'disabled'}>🎲 Sorsolás és publikálás</button>`}</div>
+      <div class="hint" style="margin-top:10px">${published ? 'A sorsolás publikáláskor történt, azóta mindenki ugyanazt látja. A „frissítés” a neveket, képeket, csoportkódokat, imákat, idézeteket és logókat írja át, a beosztást nem.' : 'A sorsolás a publikáláskor fut le egyszer, utána mindenki ugyanazt a beosztást látja. A felhasználók csak az aznapig megnyitható napokat látják.'}</div></div>
+    ${published ? `<div class="card"><details class="beo"><summary>Beosztás megtekintése (csak a szerkesztő látja)</summary><ol>${dates.map(d => `<li><b>${esc(fmtLong(d))}</b> (${editorPub.assignment[d].length}): ${editorPub.assignment[d].map(id => { const m = byId[id] || editorPub.members[id]; return m ? esc(m.name) + (m.group ? ` <i>(${esc(m.group)})</i>` : '') : '?'; }).join(', ')}</li>`).join('')}</ol></details></div>` : ''}`;
+  root.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => root.querySelector(`[data-logo="${b.dataset.pick}"]`).click());
+  root.querySelectorAll('[data-logo]').forEach(i => i.onchange = async e => { if (!e.target.files[0]) return; try { draft.logos[i.dataset.logo] = await fileToLogo(e.target.files[0]); touch(); renderEditor(); } catch(err) { toast(err.message); } });
+  root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { draft.logos[b.dataset.rm] = null; touch(); renderEditor(); });
+  $('#qsrc').oninput = e => { draft.quoteSource = e.target.value; touch(); };
+  const run = async fn => { const ok = await saveNow(); if (!ok) { toast('Előbb a mentést kell rendezni.'); return; } await fn(); };
+  const doDraw = async force => {
+    const missing = draft.members.some(m => !(m.name || '').trim()); if (missing) return toast('Van névtelen tag.');
+    const assignment = drawAssignment(draft.members, dates);
+    const r = await store.publish(pw, draft, assignment, force);
+    if (!r.ok) return toast(r.error || 'Publikálási hiba');
+    editorPub = makePub(draft, assignment, r.publishedAt); pub = null; dirty = false; toast('Publikálva ✓'); renderEditor();
+  };
+  if ($('#pubbtn')) $('#pubbtn').onclick = () => run(async () => {
+    if (!confirm(`Publikálod? A ${draft.members.length} tag sorsolása most lefut, és utána mindenki ugyanazt látja.${noPrayer || noQuote ? '\n\nFigyelem: néhány napnak még hiányzik az imája vagy az idézete (később is pótolható).' : ''}`)) return;
+    await doDraw(false);
+  });
+  if ($('#upd')) $('#upd').onclick = () => run(async () => {
+    const r = await store.update(pw, draft); if (!r.ok) return toast(r.error || 'Hiba');
+    editorPub = mergeContent(editorPub, draft); pub = null; toast('Frissítve ✓'); renderEditor();
+  });
+  if ($('#redo')) $('#redo').onclick = () => run(async () => {
+    if (prompt('Az újrasorsolás MEGVÁLTOZTATJA a beosztást, akik már megnyitották a napjukat, mást fognak látni.\nA megerősítéshez írd be: ÚJRA') !== 'ÚJRA') return;
+    await doDraw(true);
+  });
+}
+
+/* ================= ROUTER ================= */
+async function route(){
+  const h = location.hash || '#/';
+  try {
+    if (h.startsWith('#/editor')) await showEditor();
+    else if (h.startsWith('#/day/')) await showDay(h.slice(6));
+    else await showCalendar();
+  } catch(e) { main.innerHTML = `<div class="empty">Hiba történt: ${esc(e.message)}</div>`; console.error(e); }
+}
+window.addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !previewDate() && !(location.hash || '').startsWith('#/editor') && Date.now() - pubAt > 300000) route(); });
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+route();
+
+window.__advent = {drawAssignment, assignmentStats, dayList};
+})();
+</script>
+</body>
+</html>
