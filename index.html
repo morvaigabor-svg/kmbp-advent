@@ -113,7 +113,20 @@ button.tile:active{transform:scale(.94)}
 .card .hint{color:var(--muted);font-size:13px;margin:4px 0 10px;line-height:1.4}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .mcard{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:8px;border:1px solid #e7dfc9;position:relative}
-.mcard img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold)}
+.pic{width:64px;height:64px;border-radius:50%;flex:none;padding:0;border:2px solid var(--gold);overflow:hidden;background:#fffdf6;color:#b4802a;cursor:pointer}
+.pic.empty{border-style:dashed}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic span{display:flex;flex-direction:column;align-items:center;font-size:22px;line-height:1}
+.pic small{font-size:10px}
+.crop-ov{position:fixed;inset:0;z-index:50;background:rgba(5,10,28,.88);display:grid;place-items:center;padding:16px}
+.crop-box{background:var(--cream);color:var(--ink);border-radius:18px;padding:16px;max-width:380px;width:100%;text-align:center}
+.crop-box h3{margin:0 0 10px;font-family:Georgia,serif}
+.crop-box canvas{display:block;margin:0 auto;border-radius:6px;touch-action:none;cursor:grab;background:#111}
+.crop-box input[type=range]{width:100%;margin:12px 0 4px}
+.crop-hint{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.4}
+.crop-actions{display:flex;gap:8px;align-items:center}
+.crop-actions .sp{flex:1}
+.crop-actions .btn.sec{color:var(--ink);background:#efe6cc;border-color:#d9cba3}
 .mcard .mf{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .mcard input,.card textarea,.card input.t{width:100%;padding:7px 9px;border:1px solid #d6cdb3;border-radius:8px;font:inherit;font-size:14px;color:var(--ink);background:#fffdf6}
 .mcard .x{position:absolute;top:2px;right:4px;border:0;background:none;font-size:20px;color:#a44;line-height:1}
@@ -157,7 +170,7 @@ details.beo summary{cursor:pointer;font-weight:700}
 /* ================= BEÁLLÍTÁSOK ================= */
 const CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbyCvWDKDnBQcV8vOgI2llUllIzHwWJhWJkO2gVZ4sSRuMQzK6rfBlFkvmYsaDt4nYz8/exec',               // <- ide jön a Google Apps Script webalkalmazás URL-je (lásd TELEPITES.md). Üresen: helyi teszt mód.
-  LOCAL_PASSWORD: '1557',    // csak helyi teszt módban érvényes; élesben a Code.gs-ben lévő PASSWORD számít
+  LOCAL_PASSWORD: '',        // csak helyi teszt módban használt (API_URL nélkül); élesben a Code.gs-ben lévő PASSWORD számít
   TITLE: 'KMBP – Advent 2026',
   START: '2026-11-29',       // első ablak
   END: '2026-12-24',         // utolsó ablak
@@ -254,6 +267,12 @@ async function fileToLogo(file, maxH = 120){
   const k = Math.min(1, maxH / img.height), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/png');
+}
+async function fileToOrig(file, max = 640, q = 0.72){ // a későbbi újraigazításhoz megtartott, kisebbített eredeti
+  const {img, url} = await loadImg(file);
+  const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/jpeg', q);
 }
 const nameFromFile = n => n.replace(/\.[^.]+$/, '').replace(/[_\-.]+/g, ' ').trim().replace(/\b\p{L}/gu, c => c.toUpperCase());
 
@@ -431,7 +450,7 @@ function setStatus(kind, msg){
   const map = {saved: ['✓ Mentve', 'okk'], saving: ['Mentés…', ''], dirty: ['● Nincs mentve', ''], error: ['⚠ ' + (msg || 'Hiba'), 'err2']};
   el.textContent = map[kind][0]; el.className = 'chipstat ' + map[kind][1];
 }
-function touch(){ dirty = true; setStatus('dirty'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 2000); }
+function touch(){ dirty = true; setStatus('dirty'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 3000); }
 async function saveNow(){
   clearTimeout(saveTimer); setStatus('saving');
   try { const r = await store.saveDraft(pw, draft); if (!r.ok) throw new Error(r.error || 'Mentési hiba'); dirty = false; setStatus('saved'); return true; }
@@ -482,26 +501,109 @@ function renderEditor(){
   ({members: tabMembers, days: tabDays, publish: tabPublish})[tab]($('#tabbody'));
 }
 
+function pickImageFile(){
+  return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => res(i.files[0] || null); i.oncancel = () => res(null); i.click(); });
+}
+async function editPhoto(m){
+  let file = null; const src = m.orig || m.photo;
+  if (!src) { file = await pickImageFile(); if (!file) return null; }
+  return cropDialog({src, file, crop: m.orig ? m.crop : null});
+}
+// Képigazító: húzás = mozgatás, a kép sarkain lévő pontok húzása = nagyítás / kicsinyítés (görgővel és két ujjal is megy)
+function cropDialog({src, file, crop}){
+  return new Promise(resolve => {
+    const W = Math.max(240, Math.min(340, innerWidth - 64)), D = Math.round(W * 0.62), dpr = window.devicePixelRatio || 1, ZMAX = 6;
+    const ov = document.createElement('div'); ov.className = 'crop-ov';
+    ov.innerHTML = `<div class="crop-box"><h3>Kép igazítása</h3><canvas></canvas>
+      <div class="crop-hint">Húzd a képet a mozgatáshoz, a sarkokon lévő pontokat húzva nagyíthatod vagy kicsinyítheted. A karikán belüli rész lesz látható.</div>
+      <div class="crop-actions"><button class="btn sec" id="cother">Másik kép…</button><span class="sp"></span><button class="btn sec" id="ccancel">Mégse</button><button class="btn" id="cok">Kész</button></div></div>`;
+    document.body.appendChild(ov);
+    const cv = ov.querySelector('canvas'), ctx = cv.getContext('2d');
+    cv.width = cv.height = W * dpr; cv.style.width = cv.style.height = W + 'px'; ctx.scale(dpr, dpr);
+    let img = null, orig = null, smin = 1, z = 1, tx = 0, ty = 0;
+    const close = v => { ov.remove(); resolve(v); };
+    const load = s => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Nem olvasható kép')); i.src = s; });
+    const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const clamp = () => { const s = smin * z, mx = Math.max(0, (img.width * s - D) / 2), my = Math.max(0, (img.height * s - D) / 2); tx = clampN(tx, -mx, mx); ty = clampN(ty, -my, my); };
+    const geom = () => { const s = smin * z, w = img.width * s, h = img.height * s; return {w, h, x0: W / 2 - w / 2 + tx, y0: W / 2 - h / 2 + ty}; };
+    const corners = () => { const {w, h, x0, y0} = geom(); return [[x0, y0], [x0 + w, y0], [x0, y0 + h], [x0 + w, y0 + h]].map(([x, y]) => [clampN(x, 12, W - 12), clampN(y, 12, W - 12)]); };
+    function draw(){
+      ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, W); if (!img) return;
+      const {w, h, x0, y0} = geom();
+      ctx.drawImage(img, x0, y0, w, h);
+      ctx.save(); ctx.fillStyle = 'rgba(8,14,34,.62)'; ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.arc(W / 2, W / 2, D / 2, 0, Math.PI * 2); ctx.fill('evenodd'); ctx.restore();
+      ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, W / 2, D / 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, w, h);
+      corners().forEach(([hx, hy]) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
+    function setZ(nz, aroundCircle){ nz = clampN(nz, 1, ZMAX); if (aroundCircle) { const r = nz / z; tx *= r; ty *= r; } z = nz; clamp(); draw(); }
+    async function setSource(s, c){
+      try { img = await load(s); } catch(e) { toast(e.message); return; }
+      orig = s; smin = Math.max(D / img.width, D / img.height);
+      if (c) { z = c.z; tx = c.nx * D; ty = c.ny * D; } else { z = 1; tx = 0; ty = Math.max(0, (img.height * smin - D) / 2) * 0.6; } // portrénál kicsit felfelé (arcok)
+      clamp(); draw();
+    }
+    const ptrs = new Map(); let mode = null, sd = 1, sz = 1, lastDist = 0;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const onHandle = (px, py) => img && corners().some(([hx, hy]) => Math.hypot(hx - px, hy - py) <= 20);
+    cv.onpointerdown = e => {
+      cv.setPointerCapture(e.pointerId); const [px, py] = pos(e); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); lastDist = 0;
+      if (ptrs.size > 1) { mode = 'pinch'; return; }
+      if (onHandle(px, py)) { mode = 'scale'; sz = z; sd = Math.max(20, Math.hypot(px - (W / 2 + tx), py - (W / 2 + ty))); } else { mode = 'move'; cv.style.cursor = 'grabbing'; }
+    };
+    cv.onpointermove = e => {
+      const [px, py] = pos(e), p = ptrs.get(e.pointerId);
+      if (!p) { cv.style.cursor = onHandle(px, py) ? 'nwse-resize' : 'grab'; return; }
+      if (!img) return;
+      if (mode === 'scale') setZ(sz * Math.hypot(px - (W / 2 + tx), py - (W / 2 + ty)) / sd, false);
+      else if (mode === 'move') { tx += e.clientX - p.x; ty += e.clientY - p.y; clamp(); draw(); }
+      p.x = e.clientX; p.y = e.clientY;
+      if (mode === 'pinch' && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastDist) setZ(z * d / lastDist, true); lastDist = d; }
+    };
+    cv.onpointerup = cv.onpointercancel = e => { ptrs.delete(e.pointerId); lastDist = 0; if (!ptrs.size) { mode = null; cv.style.cursor = 'grab'; } else if (ptrs.size === 1) mode = 'move'; };
+    cv.onwheel = e => { e.preventDefault(); if (img) setZ(z * Math.exp(-e.deltaY * 0.0015), true); };
+    ov.querySelector('#ccancel').onclick = () => close(null);
+    ov.querySelector('#cother').onclick = async () => { const f = await pickImageFile(); if (f) { try { await setSource(await fileToOrig(f), null); } catch(e) { toast(e.message); } } };
+    ov.querySelector('#cok').onclick = () => {
+      if (!img) return close(null);
+      const {w, h, x0, y0} = geom(), k = 320 / D, ox = (W - D) / 2, c = document.createElement('canvas'); c.width = c.height = 320;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320);
+      x.drawImage(img, (x0 - ox) * k, (y0 - ox) * k, w * k, h * k);
+      close({photo: c.toDataURL('image/jpeg', 0.85), orig, crop: {z, nx: tx / D, ny: ty / D}});
+    };
+    cv.style.cursor = 'grab'; draw();
+    (async () => { try { await setSource(file ? await fileToOrig(file) : src, crop); } catch(e) { toast(e.message); close(null); } })();
+  });
+}
+
+function memberCard(m, inPub){
+  return `<div class="mcard" data-id="${m.id}"><button class="pic ${m.photo ? '' : 'empty'}" data-pic title="Kép feltöltése / igazítása">${m.photo ? `<img alt="" src="${m.photo}">` : '<span>＋<small>kép</small></span>'}</button>
+    <div class="mf"><input class="in-name" value="${esc(m.name)}" placeholder="Név"><input class="in-group" list="groups" value="${esc(m.group)}" placeholder="Csoportkód"></div>
+    <button class="x" title="Törlés" data-del>×</button>${inPub ? '' : '<span class="new">új</span>'}</div>`;
+}
+
 function tabMembers(root){
   const groups = groupSet(), n = draft.members.length, dates = dayList();
   const counts = {}; draft.members.forEach(m => { const g = (m.group || '').trim() || '(nincs)'; counts[g] = (counts[g] || 0) + 1; });
   const inPub = id => !editorPub || !!editorPub.members[id];
   root.innerHTML = `<div class="card"><h3>Album – ${n} tag</h3>
-    <div class="hint">Tölts fel több képet egyszerre. A kép a fájlnévből adja az első névjavaslatot (pl. <i>kovacs_anna.jpg</i> → Kovacs Anna) – ezt írd át, és add meg a csoportkódot. A kép automatikusan négyzetre vágódik és kicsinyítődik.</div>
+    <div class="hint">A <b>＋ Új tag</b> gombbal üres karikát hozol létre. Kattints a karikára a kép feltöltéséhez, majd húzással és nagyítással igazítsd be, mint egy profilképet. Több képet egyszerre is feltölthetsz (ezek automatikusan középre vágódnak, a karikára kattintva utólag igazíthatók).</div>
     <input type="file" id="files" accept="image/*" multiple style="display:none">
-    <button class="btn" id="addbtn">＋ Képek feltöltése</button> <span id="prog" style="font-size:13px;color:var(--muted)"></span>
+    <button class="btn" id="newbtn">＋ Új tag</button> <button class="btn sec" id="addbtn" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Több kép feltöltése</button> <span id="prog" style="font-size:13px;color:var(--muted)"></span>
     <div class="chips">${Object.entries(counts).sort().map(([g,c]) => `<span class="chip">${esc(g)}: ${c}</span>`).join('')}</div>
     <div class="hint" style="margin-top:8px">${n ? `Átlag ${(n / dates.length).toFixed(1).replace('.', ',')} fő / nap (${dates.length} napra osztva).` : ''}</div></div>
     <datalist id="groups">${groups.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
-    <div class="mgrid" id="mgrid">${draft.members.map(m => `<div class="mcard" data-id="${m.id}"><img alt="" src="${m.photo}">
-      <div class="mf"><input class="in-name" value="${esc(m.name)}" placeholder="Név"><input class="in-group" list="groups" value="${esc(m.group)}" placeholder="Csoportkód"></div>
-      <button class="x" title="Törlés" data-del>×</button>${inPub(m.id) ? '' : '<span class="new">új</span>'}</div>`).join('')}</div>`;
+    <div class="mgrid" id="mgrid">${draft.members.map(m => memberCard(m, inPub(m.id))).join('')}</div>`;
+  $('#newbtn').onclick = () => {
+    draft.members.unshift({id: uid(), name: '', group: '', photo: null, orig: null, crop: null}); touch(); renderEditor();
+    const i = main.querySelector('.mcard .in-name'); if (i) i.focus();
+  };
   $('#addbtn').onclick = () => $('#files').click();
   $('#files').onchange = async e => {
     const files = [...e.target.files]; let k = 0;
     for (const f of files) {
       $('#prog').textContent = `Feldolgozás: ${++k}/${files.length}`;
-      try { draft.members.push({id: uid(), name: nameFromFile(f.name), group: '', photo: await fileToSquare(f)}); } catch(err) { toast(err.message); }
+      try { draft.members.push({id: uid(), name: nameFromFile(f.name), group: '', photo: await fileToSquare(f), orig: await fileToOrig(f), crop: null}); } catch(err) { toast(err.message); }
     }
     touch(); renderEditor();
   };
@@ -516,7 +618,13 @@ function tabMembers(root){
     const cnt = {}; draft.members.forEach(m => { const g = (m.group || '').trim() || '(nincs)'; cnt[g] = (cnt[g] || 0) + 1; });
     root.querySelector('.chips').innerHTML = Object.entries(cnt).sort().map(([g,c]) => `<span class="chip">${esc(g)}: ${c}</span>`).join('');
   };
-  grid.onclick = e => {
+  grid.onclick = async e => {
+    const pic = e.target.closest('[data-pic]');
+    if (pic) {
+      const m = draft.members.find(x => x.id === pic.closest('.mcard').dataset.id), res = await editPhoto(m);
+      if (res) { Object.assign(m, res); pic.classList.remove('empty'); pic.innerHTML = `<img alt="" src="${m.photo}">`; touch(); }
+      return;
+    }
     if (!e.target.matches('[data-del]')) return; const c = e.target.closest('.mcard'); const m = draft.members.find(x => x.id === c.dataset.id);
     if (confirm(`Törlöd: ${m.name || 'névtelen'}?`)) { draft.members = draft.members.filter(x => x.id !== m.id); touch(); renderEditor(); }
   };
@@ -541,7 +649,7 @@ function tabPublish(root){
   const dates = dayList(), byId = {}; draft.members.forEach(m => byId[m.id] = m);
   const noPrayer = dates.filter(d => !((draft.days[d] || {}).prayer || '').trim()).length;
   const noQuote = dates.filter(d => !((draft.days[d] || {}).quote || '').trim()).length;
-  const noGroup = draft.members.filter(m => !(m.group || '').trim()).length, noName = draft.members.filter(m => !(m.name || '').trim()).length;
+  const noPhoto = draft.members.filter(m => !m.photo).length, noGroup = draft.members.filter(m => !(m.group || '').trim()).length, noName = draft.members.filter(m => !(m.name || '').trim()).length;
   const published = !!editorPub;
   let added = 0, removed = 0;
   if (published) { const cur = new Set(draft.members.map(m => m.id)); added = draft.members.filter(m => !editorPub.members[m.id]).length; removed = Object.keys(editorPub.members).filter(id => !cur.has(id)).length; }
@@ -553,7 +661,7 @@ function tabPublish(root){
     <div class="card"><h3>Idézet forrása</h3><div class="hint">Ez jelenik meg minden idézet alatt.</div><input class="t" id="qsrc" value="${esc(draft.quoteSource)}"></div>
     <div class="card"><h3>Publikálás</h3><div class="stat">
       Tagok: <b>${draft.members.length}</b> · csoportok: <b>${groupSet().length}</b> · napok: <b>${dates.length}</b><br>
-      ${noName ? `<span class="bad">${noName} tagnak nincs neve.</span><br>` : ''}${noGroup ? `<span class="bad">${noGroup} tagnak nincs csoportkódja.</span><br>` : ''}
+      ${noName ? `<span class="bad">${noName} tagnak nincs neve.</span><br>` : ''}${noGroup ? `<span class="bad">${noGroup} tagnak nincs csoportkódja.</span><br>` : ''}${noPhoto ? `<span class="bad">${noPhoto} tagnak nincs képe (a naptárban a név kezdőbetűje jelenik meg).</span><br>` : ''}
       Imája hiányzik: <b>${noPrayer}</b> napnak · idézete hiányzik: <b>${noQuote}</b> napnak<br>
       Üzemmód: <b>${API ? 'Google Drive' : 'helyi teszt (csak ebben a böngészőben)'}</b>
       ${published ? `<br>Publikálva: <b>${new Date(editorPub.publishedAt).toLocaleString('hu-HU')}</b> · azonos csoportú pár egy napon belül: <b class="${st.pairs ? 'bad' : 'ok'}">${st.pairs}</b> · létszám/nap: ${st.min}–${st.max}` : ''}
@@ -576,7 +684,7 @@ function tabPublish(root){
     editorPub = makePub(draft, assignment, r.publishedAt); pub = null; dirty = false; toast('Publikálva ✓'); renderEditor();
   };
   if ($('#pubbtn')) $('#pubbtn').onclick = () => run(async () => {
-    if (!confirm(`Publikálod? A ${draft.members.length} tag sorsolása most lefut, és utána mindenki ugyanazt látja.${noPrayer || noQuote ? '\n\nFigyelem: néhány napnak még hiányzik az imája vagy az idézete (később is pótolható).' : ''}`)) return;
+    if (!confirm(`Publikálod? A ${draft.members.length} tag sorsolása most lefut, és utána mindenki ugyanazt látja.${noPrayer || noQuote ? '\n\nFigyelem: néhány napnak még hiányzik az imája vagy az idézete (később is pótolható).' : ''}${noPhoto ? `\n\nFigyelem: ${noPhoto} tagnak még nincs képe.` : ''}`)) return;
     await doDraw(false);
   });
   if ($('#upd')) $('#upd').onclick = () => run(async () => {
