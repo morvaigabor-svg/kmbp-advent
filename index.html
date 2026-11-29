@@ -76,7 +76,8 @@ button.tile:active{transform:scale(.94)}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .btn-link{background:none;border:0;color:var(--gold2);padding:8px 4px;font-size:15px}
 .daypage h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px;color:var(--gold2)}
-.daypage .sub{text-align:center;color:#b9c4e8;font-size:14px;margin-bottom:18px}
+.daypage .sub{text-align:center;color:#b9c4e8;font-size:15px;margin-bottom:22px}
+.daypage .ptitle{margin:0 0 14px;font:700 20px Georgia,serif;color:var(--gold2);text-align:left}
 .people{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px;margin-bottom:20px}
 .person{width:calc(33.33% - 10px);min-width:98px;max-width:150px;text-align:center}
 .person .ph{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid var(--gold);object-fit:cover;background:#26396b;box-shadow:0 0 18px rgba(242,193,78,.35);display:block;margin:0 auto}
@@ -87,10 +88,8 @@ button.tile:active{transform:scale(.94)}
 .paper h2{margin:0 0 8px;font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#b4802a}
 .paper p{margin:0;font-family:Georgia,serif;font-size:17px;line-height:1.55;white-space:pre-line}
 .quote{text-align:center;padding:6px 10px}
+.quote h2{margin:0 0 8px;font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .quote blockquote{margin:0;font:italic 19px/1.5 Georgia,serif;color:var(--gold2);white-space:pre-line}
-.quote blockquote::before{content:"„";}
-.quote blockquote::after{content:"”";}
-.quote cite{display:block;margin-top:10px;font-size:14px;color:#b9c4e8;font-style:normal}
 .pager{display:flex;justify-content:space-between;margin-top:22px}
 .pager button{background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);border-radius:999px;padding:9px 16px;font-size:14px}
 .pager button[disabled]{opacity:.3;cursor:default}
@@ -176,7 +175,7 @@ const CONFIG = {
   END: '2026-12-24',         // utolsó ablak
   CHRISTMAS: '2026-12-24',   // visszaszámláló célja (szenteste)
   TZ: 'Europe/Budapest',
-  DEFAULT_SOURCE: 'Kalazanci Szent József',
+  DEFAULT_SOURCE: '',            // az idézet alatt megjelenő forrás (üresen: nem jelenik meg)
   SCRAMBLE: false            // false: az ablakok dátum szerinti sorrendben követik egymást; true: kevert sorrend (mint a papír naptárakon)
 };
 const API = CONFIG.API_URL.trim();
@@ -433,10 +432,11 @@ async function showDay(date){
     <b>${esc(m.name)}</b>${m.group ? `<i>${esc(m.group)}</i>` : ''}</div>`;
   main.innerHTML = `<div class="daypage">
     <div class="nav"><button class="btn-link" id="back">‹ Naptár</button><span style="color:#b9c4e8;font-size:13px">Advent ${adventWeek(date)}. hete</span></div>
-    <h1>${esc(cap(fmtLong(date)))}</h1><div class="sub">${esc(weekday(date))} · Ma értük imádkozunk</div>
+    <h1>${esc(cap(fmtLong(date)))}</h1><div class="sub">${esc(weekday(date))}</div>
+    <h2 class="ptitle">Ma értük imádkozunk</h2>
     <div class="people">${people.length ? people.map(card).join('') : '<div style="color:#b9c4e8">Ma nincs kijelölt személy.</div>'}</div>
     ${content.prayer ? `<section class="paper"><h2>Napi ima</h2><p>${esc(content.prayer)}</p></section>` : ''}
-    ${content.quote ? `<section class="quote"><blockquote>${esc(content.quote)}</blockquote><cite>– ${esc(pub.quoteSource || CONFIG.DEFAULT_SOURCE)}</cite></section>` : ''}
+    ${content.quote ? `<section class="quote"><h2>Napi idézet</h2><blockquote>${esc(content.quote)}</blockquote></section>` : ''}
     <div class="pager"><button id="pv_prev" ${prev ? '' : 'disabled'}>‹ Előző nap</button><button id="pv_next" ${next ? '' : 'disabled'}>Következő nap ›</button></div></div>`;
   $('#back').onclick = () => { location.hash = '#/'; };
   if (prev) $('#pv_prev').onclick = () => { location.hash = '#/day/' + prev; };
@@ -632,11 +632,11 @@ function tabMembers(root){
 
 function tabDays(root){
   const dates = dayList();
-  root.innerHTML = `<div class="card"><h3>Napi ima és idézet</h3><div class="hint">Minden naphoz külön ima és Kalazancius-idézet adható meg. Az üres mezők nem jelennek meg a naptárban.</div>
+  root.innerHTML = `<div class="card"><h3>Napi ima és idézet</h3><div class="hint">Minden naphoz külön napi ima és napi idézet adható meg. Az üres mezők nem jelennek meg a naptárban.</div>
     <button class="btn sec" id="cp" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Az első nap imáját másold az összes üres napra</button></div>
     <div class="card">${dates.map(dt => { const c = draft.days[dt] || {}; return `<div class="dayrow"><div class="dd">${esc(cap(fmtLong(dt)))}<small>${esc(weekday(dt))} · ${adventWeek(dt)}. hét</small></div>
       <div><label>Napi ima</label><textarea data-d="${dt}" data-f="prayer">${esc(c.prayer || '')}</textarea></div>
-      <div><label>Kalazancius-idézet</label><textarea data-d="${dt}" data-f="quote">${esc(c.quote || '')}</textarea></div></div>`; }).join('')}</div>`;
+      <div><label>Napi idézet</label><textarea data-d="${dt}" data-f="quote">${esc(c.quote || '')}</textarea></div></div>`; }).join('')}</div>`;
   root.oninput = e => { const t = e.target; if (!t.dataset.d) return; (draft.days[t.dataset.d] = draft.days[t.dataset.d] || {})[t.dataset.f] = t.value; touch(); };
   $('#cp').onclick = () => {
     const src = (draft.days[dates[0]] || {}).prayer; if (!src) return toast('Előbb írd meg az első nap imáját.');
@@ -658,7 +658,6 @@ function tabPublish(root){
     <input type="file" accept="image/*" data-logo="${side}" style="display:none"><button class="btn sec" data-pick="${side}" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Kép választása</button>
     ${draft.logos[side] ? `<button class="btn-link" data-rm="${side}" style="color:#a44">eltávolít</button>` : ''}</div>`;
   root.innerHTML = `<div class="card"><h3>Láblécben lévő logók</h3><div class="logorow">${logoBox('left', 'Bal oldali logó')}${logoBox('right', 'Jobb oldali logó')}</div></div>
-    <div class="card"><h3>Idézet forrása</h3><div class="hint">Ez jelenik meg minden idézet alatt.</div><input class="t" id="qsrc" value="${esc(draft.quoteSource)}"></div>
     <div class="card"><h3>Publikálás</h3><div class="stat">
       Tagok: <b>${draft.members.length}</b> · csoportok: <b>${groupSet().length}</b> · napok: <b>${dates.length}</b><br>
       ${noName ? `<span class="bad">${noName} tagnak nincs neve.</span><br>` : ''}${noGroup ? `<span class="bad">${noGroup} tagnak nincs csoportkódja.</span><br>` : ''}${noPhoto ? `<span class="bad">${noPhoto} tagnak nincs képe (a naptárban a név kezdőbetűje jelenik meg).</span><br>` : ''}
@@ -674,7 +673,6 @@ function tabPublish(root){
   root.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => root.querySelector(`[data-logo="${b.dataset.pick}"]`).click());
   root.querySelectorAll('[data-logo]').forEach(i => i.onchange = async e => { if (!e.target.files[0]) return; try { draft.logos[i.dataset.logo] = await fileToLogo(e.target.files[0]); touch(); renderEditor(); } catch(err) { toast(err.message); } });
   root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { draft.logos[b.dataset.rm] = null; touch(); renderEditor(); });
-  $('#qsrc').oninput = e => { draft.quoteSource = e.target.value; touch(); };
   const run = async fn => { const ok = await saveNow(); if (!ok) { toast('Előbb a mentést kell rendezni.'); return; } await fn(); };
   const doDraw = async force => {
     const missing = draft.members.some(m => !(m.name || '').trim()); if (missing) return toast('Van névtelen tag.');
