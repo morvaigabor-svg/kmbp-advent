@@ -30,8 +30,8 @@ button{font:inherit;cursor:pointer}
 #foot{min-height:calc(var(--fh) + env(safe-area-inset-bottom));padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(242,193,78,.4)}
 .brand{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:17px;color:var(--gold2);letter-spacing:.02em;white-space:nowrap}
 .pill{font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);white-space:nowrap}
-.logo{height:46px;min-width:46px;display:flex;align-items:center}
-.logo img{max-height:46px;max-width:120px;object-fit:contain;display:block}
+.logo{height:48px;min-width:48px;display:flex;align-items:center}
+.logo img{height:48px;width:auto;max-width:150px;object-fit:contain;display:block}
 #main{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;z-index:1;scroll-behavior:smooth}
 .loading,.empty{padding:60px 24px;text-align:center;color:var(--gold2);font-family:Georgia,serif;font-size:18px}
 .banner{margin:14px auto 0;max-width:460px;padding:12px 16px;border-radius:14px;background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);text-align:center;font-size:14px;line-height:1.4}
@@ -118,6 +118,12 @@ button.tile:active{transform:scale(.94)}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .pic span{display:flex;flex-direction:column;align-items:center;font-size:22px;line-height:1}
 .pic small{font-size:10px}
+.install{width:calc(100% - 24px);max-width:436px;margin:12px auto 0;padding:10px 12px;border-radius:14px;background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;line-height:1.35}
+.install .ibtns{display:flex;gap:4px;align-items:center}
+.install .btn{padding:8px 12px;white-space:nowrap}
+.install .btn-link{font-size:22px;padding:2px 6px;line-height:1}
+.help ol{text-align:left;margin:8px 0 14px;padding-left:22px;line-height:1.6;font-size:15px}
+.help p{margin:0 0 6px;font-size:14px;color:var(--muted);text-align:left}
 .crop-ov{position:fixed;inset:0;z-index:50;background:rgba(5,10,28,.88);display:grid;place-items:center;padding:16px}
 .crop-box{background:var(--cream);color:var(--ink);border-radius:18px;padding:16px;max-width:380px;width:100%;text-align:center}
 .crop-box h3{margin:0 0 10px;font-family:Georgia,serif}
@@ -143,8 +149,10 @@ button.tile:active{transform:scale(.94)}
 .stat .bad{color:#b0303a;font-weight:700}.stat .ok{color:#2c7a4b;font-weight:700}
 .logorow{display:flex;gap:16px;flex-wrap:wrap}
 .logobox{flex:1;min-width:200px}
-.logobox .prev{height:70px;border:1px dashed #b9ad8a;border-radius:10px;display:grid;place-items:center;margin:6px 0;background:#2a3b6b}
-.logobox .prev img{max-height:60px;max-width:90%}
+.logobox .prev{height:64px;border:1px dashed #b9ad8a;border-radius:10px;display:grid;place-items:center;margin:6px 0;background:#2a3b6b}
+.logobox .prev img{height:48px;width:auto;max-width:90%}
+.logobtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.logobtns .btn{padding:8px 12px;color:var(--ink);background:#efe6cc;border:1px solid #d9cba3;font-weight:600}
 .chipstat{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--cream);white-space:nowrap}
 .chipstat.err2{background:#7a2438}.chipstat.okk{background:#245a3b}
 details.beo summary{cursor:pointer;font-weight:700}
@@ -262,17 +270,11 @@ async function fileToSquare(file, size = 320, q = 0.82){
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size); x.drawImage(img, sx, sy, s, s, 0, 0, size, size);
   URL.revokeObjectURL(url); return c.toDataURL('image/jpeg', q);
 }
-async function fileToLogo(file, maxH = 120){
-  const {img, url} = await loadImg(file);
-  const k = Math.min(1, maxH / img.height), c = document.createElement('canvas');
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/png');
-}
-async function fileToOrig(file, max = 640, q = 0.72){ // a későbbi újraigazításhoz megtartott, kisebbített eredeti
+async function fileToOrig(file, max = 640, q = 0.72, png = false){ // a későbbi újraigazításhoz megtartott, kisebbített eredeti (logónál PNG: az átlátszóság megmarad)
   const {img, url} = await loadImg(file);
   const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c.toDataURL('image/jpeg', q);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', q);
 }
 const nameFromFile = n => n.replace(/\.[^.]+$/, '').replace(/[_\-.]+/g, ' ').trim().replace(/\b\p{L}/gu, c => c.toUpperCase());
 
@@ -363,6 +365,37 @@ function setHeader(mode){
   }
 }
 
+/* ================= TELEPÍTÉS (kezdőképernyőre) ================= */
+let installEvt = null;
+const UA = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAndroid = /Android/.test(UA);
+const inApp = /FBAN|FBAV|Instagram|Messenger|Snapchat|; wv\)/.test(UA); // beépített (alkalmazáson belüli) böngésző
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; ls.set('adv_inst_hide', 1); renderInstall(); });
+function showInstallHelp(){
+  const ov = document.createElement('div'); ov.className = 'crop-ov';
+  const ios = isIOS;
+  ov.innerHTML = `<div class="crop-box help"><h3>Hozzáadás a kezdőképernyőhöz</h3>
+    ${inApp ? `<p><b>Először</b> nyisd meg ezt az oldalt a ${ios ? 'Safari' : 'Chrome'} böngészőben (a menüben: „Megnyitás böngészőben”), mert ebben a beépített böngészőben nem lehetséges.</p>` : ''}
+    <ol>${ios
+      ? '<li>Koppints a <b>Megosztás</b> ikonra (négyzet felfelé mutató nyíllal), a Safari alsó vagy felső sávjában.</li><li>Görgess lejjebb, és válaszd a <b>„Főképernyőhöz adás”</b> lehetőséget.</li><li>Koppints a <b>„Hozzáadás”</b> gombra. Kész, az app ikonja megjelenik a kezdőképernyőn.</li>'
+      : '<li>Koppints a böngésző <b>menüjére</b> (⋮ vagy ☰).</li><li>Válaszd az <b>„Alkalmazás telepítése”</b> vagy a <b>„Hozzáadás a kezdőképernyőhöz”</b> lehetőséget.</li><li>Erősítsd meg. Kész, az app ikonja megjelenik a kezdőképernyőn.</li>'}</ol>
+    <div class="crop-actions"><span class="sp"></span><button class="btn" id="hok">Rendben</button></div></div>`;
+  document.body.appendChild(ov); ov.querySelector('#hok').onclick = () => ov.remove();
+}
+function renderInstall(){
+  const box = $('#inst'); if (!box) return;
+  if (ls.get('adv_inst_hide') || isStandalone() || previewDate() || !(isIOS || isAndroid)) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="install"><div>📲 <b>Tedd a kezdőképernyődre</b>, hogy egy koppintással elérd!</div>
+    <div class="ibtns"><button class="btn" id="instgo">Telepítés</button><button class="btn-link" id="instx" aria-label="Elrejtés">×</button></div></div>`;
+  $('#instgo').onclick = async () => {
+    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => ({})); installEvt = null; if (r.outcome === 'accepted') ls.set('adv_inst_hide', 1); renderInstall(); }
+    else showInstallHelp();
+  };
+  $('#instx').onclick = () => { ls.set('adv_inst_hide', 1); renderInstall(); };
+}
+
 /* ================= NAPTÁR ================= */
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 8V6a3 3 0 1 1 6 0v3H9z"/></svg>';
 
@@ -407,7 +440,8 @@ async function showCalendar(){
   }).join('');
   const msg = !pub.published ? '<div class="banner">🕯 Az adventi naptár hamarosan elindul. Nézz vissza vasárnap!</div>'
             : offline ? '<div class="banner">Nincs internetkapcsolat – a legutóbb betöltött állapotot látod.</div>' : '';
-  main.innerHTML = `${msg}<div class="box"><div class="grid">${tiles}</div></div>`;
+  main.innerHTML = `${msg}<div id="inst"></div><div class="box"><div class="grid">${tiles}</div></div>`;
+  renderInstall();
   main.querySelectorAll('button.tile').forEach(b => b.onclick = () => {
     if (b.classList.contains('locked')) {
       b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
@@ -511,52 +545,62 @@ async function editPhoto(m){
   return cropDialog({src, file, crop: m.orig ? m.crop : null});
 }
 // Képigazító: húzás = mozgatás, a kép sarkain lévő pontok húzása = nagyítás / kicsinyítés (görgővel és két ujjal is megy)
-function cropDialog({src, file, crop}){
+// kind: 'photo' = kör alakú kivágás a tagoknak; 'logo' = a lábléc logóhelyét mutató téglalap (átlátszó PNG az eredmény)
+function cropDialog({src, file, crop, kind = 'photo'}){
   return new Promise(resolve => {
-    const W = Math.max(240, Math.min(340, innerWidth - 64)), D = Math.round(W * 0.62), dpr = window.devicePixelRatio || 1, ZMAX = 6;
+    const logo = kind === 'logo';
+    const W = Math.max(240, Math.min(340, innerWidth - 64)), dpr = window.devicePixelRatio || 1;
+    const FW = Math.round(W * (logo ? 0.84 : 0.62)), FH = logo ? Math.round(FW * 3 / 7) : FW, CH = logo ? Math.round(W * 0.62) : W;
+    const ZMIN = logo ? 0.25 : 1, ZMAX = logo ? 4 : 6;
     const ov = document.createElement('div'); ov.className = 'crop-ov';
-    ov.innerHTML = `<div class="crop-box"><h3>Kép igazítása</h3><canvas></canvas>
-      <div class="crop-hint">Húzd a képet a mozgatáshoz, a sarkokon lévő pontokat húzva nagyíthatod vagy kicsinyítheted. A karikán belüli rész lesz látható.</div>
+    ov.innerHTML = `<div class="crop-box"><h3>${logo ? 'Logó igazítása' : 'Kép igazítása'}</h3><canvas></canvas>
+      <div class="crop-hint">${logo ? 'A téglalap a lábléc logóhelye. Húzd a logót a mozgatáshoz, a sarkokon lévő pontokat húzva nagyíthatod vagy kicsinyítheted.' : 'Húzd a képet a mozgatáshoz, a sarkokon lévő pontokat húzva nagyíthatod vagy kicsinyítheted. A karikán belüli rész lesz látható.'}</div>
       <div class="crop-actions"><button class="btn sec" id="cother">Másik kép…</button><span class="sp"></span><button class="btn sec" id="ccancel">Mégse</button><button class="btn" id="cok">Kész</button></div></div>`;
     document.body.appendChild(ov);
     const cv = ov.querySelector('canvas'), ctx = cv.getContext('2d');
-    cv.width = cv.height = W * dpr; cv.style.width = cv.style.height = W + 'px'; ctx.scale(dpr, dpr);
+    cv.width = W * dpr; cv.height = CH * dpr; cv.style.width = W + 'px'; cv.style.height = CH + 'px'; ctx.scale(dpr, dpr);
     let img = null, orig = null, smin = 1, z = 1, tx = 0, ty = 0;
     const close = v => { ov.remove(); resolve(v); };
     const load = s => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Nem olvasható kép')); i.src = s; });
     const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const clamp = () => { const s = smin * z, mx = Math.max(0, (img.width * s - D) / 2), my = Math.max(0, (img.height * s - D) / 2); tx = clampN(tx, -mx, mx); ty = clampN(ty, -my, my); };
-    const geom = () => { const s = smin * z, w = img.width * s, h = img.height * s; return {w, h, x0: W / 2 - w / 2 + tx, y0: W / 2 - h / 2 + ty}; };
-    const corners = () => { const {w, h, x0, y0} = geom(); return [[x0, y0], [x0 + w, y0], [x0, y0 + h], [x0 + w, y0 + h]].map(([x, y]) => [clampN(x, 12, W - 12), clampN(y, 12, W - 12)]); };
+    const clamp = () => {
+      const s = smin * z;
+      if (logo) { tx = clampN(tx, -FW / 2, FW / 2); ty = clampN(ty, -FH / 2, FH / 2); return; }
+      const mx = Math.max(0, (img.width * s - FW) / 2), my = Math.max(0, (img.height * s - FH) / 2); tx = clampN(tx, -mx, mx); ty = clampN(ty, -my, my);
+    };
+    const geom = () => { const s = smin * z, w = img.width * s, h = img.height * s; return {w, h, x0: W / 2 - w / 2 + tx, y0: CH / 2 - h / 2 + ty}; };
+    const corners = () => { const {w, h, x0, y0} = geom(); return [[x0, y0], [x0 + w, y0], [x0, y0 + h], [x0 + w, y0 + h]].map(([x, y]) => [clampN(x, 12, W - 12), clampN(y, 12, CH - 12)]); };
+    const framePath = () => { if (logo) { if (ctx.roundRect) ctx.roundRect((W - FW) / 2, (CH - FH) / 2, FW, FH, 6); else ctx.rect((W - FW) / 2, (CH - FH) / 2, FW, FH); } else ctx.arc(W / 2, CH / 2, FW / 2, 0, Math.PI * 2); };
     function draw(){
-      ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, W); if (!img) return;
+      ctx.fillStyle = logo ? '#0b1630' : '#111'; ctx.fillRect(0, 0, W, CH); if (!img) return;
       const {w, h, x0, y0} = geom();
       ctx.drawImage(img, x0, y0, w, h);
-      ctx.save(); ctx.fillStyle = 'rgba(8,14,34,.62)'; ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.arc(W / 2, W / 2, D / 2, 0, Math.PI * 2); ctx.fill('evenodd'); ctx.restore();
-      ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, W / 2, D / 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.save(); ctx.fillStyle = 'rgba(8,14,34,.62)'; ctx.beginPath(); ctx.rect(0, 0, W, CH); framePath(); ctx.fill('evenodd'); ctx.restore();
+      ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); framePath(); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, w, h);
       corners().forEach(([hx, hy]) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
     }
-    function setZ(nz, aroundCircle){ nz = clampN(nz, 1, ZMAX); if (aroundCircle) { const r = nz / z; tx *= r; ty *= r; } z = nz; clamp(); draw(); }
+    function setZ(nz, aroundCenter){ nz = clampN(nz, ZMIN, ZMAX); if (aroundCenter) { const r = nz / z; tx *= r; ty *= r; } z = nz; clamp(); draw(); }
     async function setSource(s, c){
       try { img = await load(s); } catch(e) { toast(e.message); return; }
-      orig = s; smin = Math.max(D / img.width, D / img.height);
-      if (c) { z = c.z; tx = c.nx * D; ty = c.ny * D; } else { z = 1; tx = 0; ty = Math.max(0, (img.height * smin - D) / 2) * 0.6; } // portrénál kicsit felfelé (arcok)
+      orig = s; smin = logo ? Math.min(FW / img.width, FH / img.height) : Math.max(FW / img.width, FH / img.height);
+      if (c) { z = c.z; tx = c.nx * FW; ty = c.ny * FW; } else { z = 1; tx = 0; ty = logo ? 0 : Math.max(0, (img.height * smin - FH) / 2) * 0.6; } // portrénál kicsit felfelé (arcok)
       clamp(); draw();
     }
     const ptrs = new Map(); let mode = null, sd = 1, sz = 1, lastDist = 0;
     const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const onHandle = (px, py) => img && corners().some(([hx, hy]) => Math.hypot(hx - px, hy - py) <= 20);
+    const dist = (px, py) => Math.hypot(px - (W / 2 + tx), py - (CH / 2 + ty));
     cv.onpointerdown = e => {
       cv.setPointerCapture(e.pointerId); const [px, py] = pos(e); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); lastDist = 0;
       if (ptrs.size > 1) { mode = 'pinch'; return; }
-      if (onHandle(px, py)) { mode = 'scale'; sz = z; sd = Math.max(20, Math.hypot(px - (W / 2 + tx), py - (W / 2 + ty))); } else { mode = 'move'; cv.style.cursor = 'grabbing'; }
+      if (onHandle(px, py)) { mode = 'scale'; sz = z; sd = Math.max(20, dist(px, py)); } else { mode = 'move'; cv.style.cursor = 'grabbing'; }
     };
     cv.onpointermove = e => {
       const [px, py] = pos(e), p = ptrs.get(e.pointerId);
       if (!p) { cv.style.cursor = onHandle(px, py) ? 'nwse-resize' : 'grab'; return; }
       if (!img) return;
-      if (mode === 'scale') setZ(sz * Math.hypot(px - (W / 2 + tx), py - (W / 2 + ty)) / sd, false);
+      if (mode === 'scale') setZ(sz * dist(px, py) / sd, false);
       else if (mode === 'move') { tx += e.clientX - p.x; ty += e.clientY - p.y; clamp(); draw(); }
       p.x = e.clientX; p.y = e.clientY;
       if (mode === 'pinch' && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastDist) setZ(z * d / lastDist, true); lastDist = d; }
@@ -564,16 +608,22 @@ function cropDialog({src, file, crop}){
     cv.onpointerup = cv.onpointercancel = e => { ptrs.delete(e.pointerId); lastDist = 0; if (!ptrs.size) { mode = null; cv.style.cursor = 'grab'; } else if (ptrs.size === 1) mode = 'move'; };
     cv.onwheel = e => { e.preventDefault(); if (img) setZ(z * Math.exp(-e.deltaY * 0.0015), true); };
     ov.querySelector('#ccancel').onclick = () => close(null);
-    ov.querySelector('#cother').onclick = async () => { const f = await pickImageFile(); if (f) { try { await setSource(await fileToOrig(f), null); } catch(e) { toast(e.message); } } };
+    ov.querySelector('#cother').onclick = async () => { const f = await pickImageFile(); if (f) { try { await setSource(await fileToOrig(f, logo ? 500 : 640, 0.72, logo), null); } catch(e) { toast(e.message); } } };
     ov.querySelector('#cok').onclick = () => {
       if (!img) return close(null);
-      const {w, h, x0, y0} = geom(), k = 320 / D, ox = (W - D) / 2, c = document.createElement('canvas'); c.width = c.height = 320;
+      const {w, h, x0, y0} = geom(), ox = (W - FW) / 2, oy = (CH - FH) / 2, c = document.createElement('canvas');
+      if (logo) {
+        const k = 336 / FW; c.width = 336; c.height = Math.round(FH * k); // 7:3, átlátszó háttér
+        c.getContext('2d').drawImage(img, (x0 - ox) * k, (y0 - oy) * k, w * k, h * k);
+        return close({photo: c.toDataURL('image/png'), orig, crop: {z, nx: tx / FW, ny: ty / FW}});
+      }
+      const k = 320 / FW; c.width = c.height = 320;
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320);
-      x.drawImage(img, (x0 - ox) * k, (y0 - ox) * k, w * k, h * k);
-      close({photo: c.toDataURL('image/jpeg', 0.85), orig, crop: {z, nx: tx / D, ny: ty / D}});
+      x.drawImage(img, (x0 - ox) * k, (y0 - oy) * k, w * k, h * k);
+      close({photo: c.toDataURL('image/jpeg', 0.85), orig, crop: {z, nx: tx / FW, ny: ty / FW}});
     };
     cv.style.cursor = 'grab'; draw();
-    (async () => { try { await setSource(file ? await fileToOrig(file) : src, crop); } catch(e) { toast(e.message); close(null); } })();
+    (async () => { try { await setSource(file ? await fileToOrig(file, logo ? 500 : 640, 0.72, logo) : src, crop); } catch(e) { toast(e.message); close(null); } })();
   });
 }
 
@@ -656,9 +706,11 @@ function tabPublish(root){
   let added = 0, removed = 0;
   if (published) { const cur = new Set(draft.members.map(m => m.id)); added = draft.members.filter(m => !editorPub.members[m.id]).length; removed = Object.keys(editorPub.members).filter(id => !cur.has(id)).length; }
   const st = published ? assignmentStats(editorPub.assignment, {...editorPub.members, ...byId}) : null;
+  draft.logoMeta = draft.logoMeta || {};
   const logoBox = (side, label) => `<div class="logobox"><b>${label}</b><div class="prev">${draft.logos[side] ? `<img alt="" src="${draft.logos[side]}">` : '<span style="color:#9fb0dd;font-size:13px">nincs logó</span>'}</div>
-    <input type="file" accept="image/*" data-logo="${side}" style="display:none"><button class="btn sec" data-pick="${side}" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Kép választása</button>
-    ${draft.logos[side] ? `<button class="btn-link" data-rm="${side}" style="color:#a44">eltávolít</button>` : ''}</div>`;
+    <div class="logobtns"><button class="btn" data-lpick="${side}">${draft.logos[side] ? 'Másik logó…' : 'Logó feltöltése'}</button>
+    ${draft.logoMeta[side] ? `<button class="btn" data-ledit="${side}">Igazítás</button>` : ''}
+    ${draft.logos[side] ? `<button class="btn-link" data-rm="${side}" style="color:#a44">eltávolít</button>` : ''}</div></div>`;
   root.innerHTML = `<div class="card"><h3>Láblécben lévő logók</h3><div class="logorow">${logoBox('left', 'Bal oldali logó')}${logoBox('right', 'Jobb oldali logó')}</div></div>
     <div class="card"><h3>Publikálás</h3><div class="stat">
       Tagok: <b>${draft.members.length}</b> · csoportok: <b>${groupSet().length}</b> · napok: <b>${dates.length}</b><br>
@@ -672,9 +724,10 @@ function tabPublish(root){
                   : `<button class="btn" id="pubbtn" ${draft.members.length ? '' : 'disabled'}>🎲 Sorsolás és publikálás</button>`}</div>
       <div class="hint" style="margin-top:10px">${published ? 'A sorsolás publikáláskor történt, azóta mindenki ugyanazt látja. A „frissítés” a neveket, képeket, csoportkódokat, imákat, idézeteket és logókat írja át, a beosztást nem.' : 'A sorsolás a publikáláskor fut le egyszer, utána mindenki ugyanazt a beosztást látja. A felhasználók csak az aznapig megnyitható napokat látják.'}</div></div>
     ${published ? `<div class="card"><details class="beo"><summary>Beosztás megtekintése (csak a szerkesztő látja)</summary><ol>${dates.map(d => `<li><b>${esc(fmtLong(d))}</b> (${editorPub.assignment[d].length}): ${editorPub.assignment[d].map(id => { const m = byId[id] || editorPub.members[id]; return m ? esc(m.name) + (m.group ? ` <i>(${esc(m.group)})</i>` : '') : '?'; }).join(', ')}</li>`).join('')}</ol></details></div>` : ''}`;
-  root.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => root.querySelector(`[data-logo="${b.dataset.pick}"]`).click());
-  root.querySelectorAll('[data-logo]').forEach(i => i.onchange = async e => { if (!e.target.files[0]) return; try { draft.logos[i.dataset.logo] = await fileToLogo(e.target.files[0]); touch(); renderEditor(); } catch(err) { toast(err.message); } });
-  root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { draft.logos[b.dataset.rm] = null; touch(); renderEditor(); });
+  const applyLogo = (side, res) => { if (!res) return; draft.logos[side] = res.photo; draft.logoMeta[side] = {orig: res.orig, crop: res.crop}; touch(); renderEditor(); };
+  root.querySelectorAll('[data-lpick]').forEach(b => b.onclick = async () => { const f = await pickImageFile(); if (f) applyLogo(b.dataset.lpick, await cropDialog({file: f, kind: 'logo'})); });
+  root.querySelectorAll('[data-ledit]').forEach(b => b.onclick = async () => { const m = draft.logoMeta[b.dataset.ledit]; applyLogo(b.dataset.ledit, await cropDialog({src: m.orig, crop: m.crop, kind: 'logo'})); });
+  root.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { draft.logos[b.dataset.rm] = null; delete draft.logoMeta[b.dataset.rm]; touch(); renderEditor(); });
   const run = async fn => { const ok = await saveNow(); if (!ok) { toast('Előbb a mentést kell rendezni.'); return; } await fn(); };
   const doDraw = async force => {
     const missing = draft.members.some(m => !(m.name || '').trim()); if (missing) return toast('Van névtelen tag.');
