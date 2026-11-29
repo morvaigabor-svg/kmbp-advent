@@ -87,9 +87,10 @@ button.tile:active{transform:scale(.94)}
 .paper{background:var(--cream);color:var(--ink);border-radius:18px;padding:18px 18px 20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .paper h2{margin:0 0 8px;font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#b4802a}
 .paper p{margin:0;font-family:Georgia,serif;font-size:17px;line-height:1.55;white-space:pre-line}
-.quote{text-align:center;padding:6px 10px}
-.quote h2{margin:0 0 8px;font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.quote blockquote{margin:0;font:italic 19px/1.5 Georgia,serif;color:var(--gold2);white-space:pre-line}
+.quote{text-align:left;padding:8px 0 0}
+.quote h2{margin:0 0 14px;font:700 20px Georgia,serif;color:var(--gold2);text-align:left}
+.quote blockquote{margin:0;font:19px/1.5 Georgia,serif;color:var(--gold2);white-space:pre-line}
+.qsrc{margin-top:8px;font:italic 15px/1.4 Georgia,serif;color:#b9c4e8;white-space:pre-line}
 .pager{display:flex;justify-content:space-between;margin-top:22px}
 .pager button{background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.5);color:var(--gold2);border-radius:999px;padding:9px 16px;font-size:14px}
 .pager button[disabled]{opacity:.3;cursor:default}
@@ -436,7 +437,7 @@ async function showDay(date){
     <h2 class="ptitle">Ma értük imádkozunk</h2>
     <div class="people">${people.length ? people.map(card).join('') : '<div style="color:#b9c4e8">Ma nincs kijelölt személy.</div>'}</div>
     ${content.prayer ? `<section class="paper"><h2>Napi ima</h2><p>${esc(content.prayer)}</p></section>` : ''}
-    ${content.quote ? `<section class="quote"><h2>Napi idézet</h2><blockquote>${esc(content.quote)}</blockquote></section>` : ''}
+    ${content.quote ? `<section class="quote"><h2>Napi idézet</h2><blockquote>${esc(content.quote)}</blockquote>${(content.source || '').trim() ? `<div class="qsrc">${esc(content.source)}</div>` : ''}</section>` : ''}
     <div class="pager"><button id="pv_prev" ${prev ? '' : 'disabled'}>‹ Előző nap</button><button id="pv_next" ${next ? '' : 'disabled'}>Következő nap ›</button></div></div>`;
   $('#back').onclick = () => { location.hash = '#/'; };
   if (prev) $('#pv_prev').onclick = () => { location.hash = '#/day/' + prev; };
@@ -636,7 +637,8 @@ function tabDays(root){
     <button class="btn sec" id="cp" style="color:var(--ink);background:#efe6cc;border-color:#d9cba3">Az első nap imáját másold az összes üres napra</button></div>
     <div class="card">${dates.map(dt => { const c = draft.days[dt] || {}; return `<div class="dayrow"><div class="dd">${esc(cap(fmtLong(dt)))}<small>${esc(weekday(dt))} · ${adventWeek(dt)}. hét</small></div>
       <div><label>Napi ima</label><textarea data-d="${dt}" data-f="prayer">${esc(c.prayer || '')}</textarea></div>
-      <div><label>Napi idézet</label><textarea data-d="${dt}" data-f="quote">${esc(c.quote || '')}</textarea></div></div>`; }).join('')}</div>`;
+      <div><label>Napi idézet</label><textarea data-d="${dt}" data-f="quote">${esc(c.quote || '')}</textarea>
+        <label style="margin-top:8px">Idézet forrása (nem kötelező, dőlten jelenik meg az idézet alatt)</label><input class="t" data-d="${dt}" data-f="source" value="${esc(c.source || '')}"></div></div>`; }).join('')}</div>`;
   root.oninput = e => { const t = e.target; if (!t.dataset.d) return; (draft.days[t.dataset.d] = draft.days[t.dataset.d] || {})[t.dataset.f] = t.value; touch(); };
   $('#cp').onclick = () => {
     const src = (draft.days[dates[0]] || {}).prayer; if (!src) return toast('Előbb írd meg az első nap imáját.');
